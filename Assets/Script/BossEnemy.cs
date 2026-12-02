@@ -8,14 +8,15 @@ public class BossEnemy : MonoBehaviour
     public Transform target;
     public MidtermLevel level;
     private Renderer bossRenderer;
-    private Color originalColor;
+    private GameObject activeWarning;
     private bool defeated;
 
     void Start()
     {
         CurrentHP = maxHP;
         bossRenderer = GetComponent<Renderer>();
-        if (bossRenderer != null) originalColor = bossRenderer.material.color;
+        if (bossRenderer != null && bossRenderer.GetComponent<JuiceHitFlash>() == null)
+            bossRenderer.gameObject.AddComponent<JuiceHitFlash>();
         StartCoroutine(AttackRoutine());
     }
 
@@ -34,25 +35,20 @@ public class BossEnemy : MonoBehaviour
 
     public void TakeHit()
     {
-        if (defeated || CurrentHP <= 0) return;
+        if (defeated || CurrentHP <= 0 || JuicePass.Transitioning) return;
         CurrentHP--;
         GameAudio.EnemySound("BossHit", transform.position, 0.85f);
+        JuicePass.StrongHit(transform.position + Vector3.up * .15f, bossRenderer);
         if (CurrentHP <= 0)
         {
             defeated = true;
             GameAudio.Play("Death", 0.8f);
+            JuicePass.Burst(JuicePass.Event.Death, transform.position);
+            if (activeWarning != null) Destroy(activeWarning);
             if (level != null) level.OnBossDefeated();
             Destroy(gameObject);
             return;
         }
-        if (bossRenderer != null) StartCoroutine(Flash());
-    }
-
-    IEnumerator Flash()
-    {
-        bossRenderer.material.color = Color.white;
-        yield return new WaitForSeconds(0.12f);
-        if (bossRenderer != null) bossRenderer.material.color = originalColor;
     }
 
     IEnumerator AttackRoutine()
@@ -65,6 +61,7 @@ public class BossEnemy : MonoBehaviour
             Vector3 mark = target.position;
             GameObject warning = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             warning.name = "Guardian Warning Marker";
+            activeWarning = warning;
             warning.transform.position = new Vector3(mark.x, Mathf.Max(0.08f, mark.y - 0.53f), mark.z);
             warning.transform.localScale = new Vector3(1.4f, 0.035f, 1.4f);
             Renderer markRenderer = warning.GetComponent<Renderer>();
@@ -82,6 +79,7 @@ public class BossEnemy : MonoBehaviour
             if (markerCollider != null) Destroy(markerCollider);
             yield return new WaitForSeconds(secondPhase ? 0.45f : 0.72f);
             if (warning != null) Destroy(warning);
+            activeWarning = null;
             if (target == null || defeated) yield break;
             Vector3 direction = (target.position + Vector3.up * 0.2f - transform.position).normalized;
             GameAudio.EnemySound("EnemyAttack", transform.position, 0.85f);

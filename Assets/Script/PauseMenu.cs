@@ -19,12 +19,14 @@ public class PauseMenu : MonoBehaviour
 
         GameAudio.Play("Click", 0.65f);
         pausePanel.SetActive(true);
+        JuicePass.SetPaused(true);
         Time.timeScale = 0f;
         GameAudio.Pause(true);
     }
 
     public void ResumeGame()
     {
+        JuicePass.SetPaused(false);
         GameAudio.Play("Click", 0.65f);
         GameAudio.Pause(false);
         Time.timeScale = 1f;
@@ -33,6 +35,7 @@ public class PauseMenu : MonoBehaviour
 
     public void RestartLevel()
     {
+        JuicePass.SetPaused(false);
         GameAudio.Play("Click", 0.65f);
         GameAudio.Pause(false);
         Time.timeScale = 1f;
@@ -41,6 +44,7 @@ public class PauseMenu : MonoBehaviour
 
     public void MainMenu()
     {
+        JuicePass.SetPaused(false);
         GameAudio.Play("Click", 0.65f);
         GameAudio.Pause(false);
         Time.timeScale = 1f;

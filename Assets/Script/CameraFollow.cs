@@ -43,6 +43,6 @@ public class CameraFollow : MonoBehaviour
         float zoom = 1f + Mathf.Max(0f, ratio - 1f)
             * portraitZoomStrength;
 
-        transform.position = focus + offset * zoom;
+        transform.position = focus + offset * zoom + JuicePass.CameraOffset(transform);
     }
 }

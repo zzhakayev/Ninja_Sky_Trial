@@ -37,7 +37,7 @@ public class Shooter : MonoBehaviour
 
     public void Shoot()
     {
-        if (Time.time < nextShot || bulletPrefab == null)
+        if (Time.timeScale == 0f || JuicePass.Transitioning || Time.time < nextShot || bulletPrefab == null)
             return;
 
         nextShot = Time.time + cooldown;

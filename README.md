@@ -21,7 +21,7 @@ The interface is designed for portrait mobile screens and supports different scr
 - **UI:** Unity Canvas, TextMeshPro, and IMGUI
 - **Target Platform:** Mobile devices
 - **Screen Orientation:** Portrait
-- **Testing Tools:** Unity Editor and Device Simulator
+- **Testing Tools:** Unity Editor, Device Simulator, Unity Profiler and physical Android device
 - **Version Control:** Git and GitHub
 
 ## 3. Game Features
@@ -319,10 +319,15 @@ Ninja_Sky_Trial/
 │       ├── Shooter.cs
 │       ├── MidtermLevel.cs
 │       ├── PauseMenu.cs
+│       ├── JuicePass.cs
+│       ├── BossEnemy.cs
+│       ├── CameraFollow.cs
 │       └── SafeAreaFitter.cs
 ├── Packages/
 ├── ProjectSettings/
 ├── README.md
+├── DECISIONS.md
+├── WEEK13_SETUP.md
 └── AI_LOG.txt
 ```
 
@@ -347,7 +352,7 @@ Completed checks include:
 
 The interface has been inspected in portrait mode using standard phone layouts, iPhone 12 Pro Max, and iPad simulations.
 
-The game was tested on a physical iPhone and in the Unity Editor. The latest Pause Menu and responsive UI improvements were additionally tested using Unity Device Simulator.
+Earlier gameplay and UI checks were performed in the Unity Editor and with mobile testing tools. The Week 13 Android APK was installed and tested on a physical Xiaomi Redmi A3. See the Week 13 testing results below.
 
 
 ## 15. AI Assistance
@@ -363,15 +368,17 @@ AI tools, including ChatGPT, were used during development for:
 
 AI-assisted changes were reviewed and tested through the Unity Editor by the student.
 
-Details of AI usage are documented in `AI_LOG.txt`.
+Details of AI usage are documented in `AI_LOG.txt` and weekly decisions are recorded in `DECISIONS.md`.
 
 ## 16. Version Control
 
 The project uses Git and GitHub for version control.
 
-Development work includes a dedicated feature branch:
+The current Assignment 13 feature branch is:
 
-`feature/mobile-ui`
+`feature/week13-juice-pass`
+
+Earlier development includes the `feature/mobile-ui` and `feature/week12-sound-pass` branches.
 
 The repository contains Unity scenes, source code, prefabs, and project configuration files.
 
@@ -383,12 +390,9 @@ The Unity `.gitignore` is used to exclude generated and temporary project files.
 
 **Project:** Ninja Sky Trial
 
-**Assignment:** Assignment 12 — Sound Pass / RK2
+**Assignment:** Assignment 13 — Juice Pass / RK2
 
-The submission materials include the GitHub repository,
-Android APK, AudioMixer screenshot, DECISIONS.md,
-sound sources and licenses, and a narrated
-2–3 minute demonstration video in English.
+The required submission materials are the GitHub repository link with Week 13 commits and `DECISIONS.md`, Android APK, on-device FPS screenshot, connected Unity Profiler screenshot, and a 2–3 minute MP4 demonstration with English narration. The video includes a side-by-side FX OFF/ON comparison, particle events, the Shader Graph and script map.
 
 This project is an educational game prototype developed for academic assessment.
 
@@ -425,3 +429,32 @@ Week 12 audio features were tested successfully
 in Unity and on an Android device.
 Music crossfade, sound effects, pause snapshots,
 and volume persistence work correctly.
+
+
+## Assignment 13 — Juice Pass
+
+### Game feel
+- Seven particle event types: Guardian hit, player damage, pickup, death, jump, landing and level completion. Short, fading bursts use eight reused Particle Systems with 12–30 particles per event and a shared additive URP material.
+- Guardian hit flash: a real URP Lit Shader Graph interpolates the original base color and white via `_FlashAmount`. The editor setup menu generates the graph and material; `JuiceHitFlash` changes the property per renderer without creating a material per hit.
+- Strong hits: decaying camera offset (0.2 s) and a 0.05 s hit stop using real-time waiting. `PauseMenu` cancels hit stop when the player pauses, without accidentally resuming the game.
+- The existing Global Volume receives a lightweight runtime profile: Bloom (threshold 0.9, intensity 0.45, quarter resolution, high-quality filtering off), Color Adjustments (contrast +10, saturation +5), Vignette (0.2, smoothness 0.4).
+- The touch-friendly FX ON/OFF button (also F8 in Editor) toggles Week 13 visual effects; the FPS counter measures real frames over half-second intervals. Audio and game rules stay active in both modes.
+- Death and completion transitions have the same short 0.45-second delay in both modes, so their particles can be seen without changing the comparison.
+
+### Script map
+`MidtermLevel` installs `JuicePass` in each gameplay scene and triggers completion. `Movement` triggers jump, landing and coin effects; `Health` triggers damage and death. `BossEnemy` triggers Guardian hit and death feedback. `JuicePass` manages the particle pool, URP Volume, FPS UI, FX toggle and hit-stop timer. `JuiceHitFlash` drives the generated Shader Graph. `CameraFollow` adds the shake offset after calculating its normal position. `PauseMenu` coordinates the pause state with hit stop. Week 12 audio and Week 11 save services remain unchanged.
+
+### Setup and verification
+Follow `WEEK13_SETUP.md`. In Unity, create the actual graph with Tools > Ninja Week 13 > Create Hit Flash Shader Graph. The build guard checks for the imported Shader Graph and linked material. The particle shader is an original lightweight ShaderLab shader; it is separate from the required Hit Flash Shader Graph. The project's URP settings retain runtime post-processing variants for the Android build.
+
+### Mobile testing results
+
+- Device: Xiaomi Redmi A3 (Android).
+- The Shader Graph was generated in Unity and the project compiled successfully.
+- The Android APK was installed and tested on the phone with FX ON.
+- Observed gameplay performance: approximately 40–45 FPS, including a captured reading of 45 FPS with FX ON during Level 3. These are observed readings, not a full-session average or minimum.
+- Unity Profiler was connected to the physical Android device during gameplay; a screenshot was captured.
+- FX ON/OFF, particle effects, boss hit flash, camera shake, hit stop, pause/resume and level restart were checked during gameplay.
+- The FPS display and FX toggle positions were adjusted to avoid overlapping the pause control.
+
+The on-device FPS reading exceeds the required 30 FPS threshold. The mobile FPS screenshot and Profiler screenshot are included in the submission materials separately.

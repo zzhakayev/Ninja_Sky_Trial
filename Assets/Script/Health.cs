@@ -19,21 +19,25 @@ public class Health : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
-        if (invincible || CurrentHP <= 0) return;
+        if (invincible || CurrentHP <= 0 || JuicePass.Transitioning) return;
         CurrentHP = Mathf.Max(0, CurrentHP - damage);
         GameAudio.Play("Hit", 0.85f);
+        JuicePass.Burst(JuicePass.Event.Hurt, transform.position + Vector3.up * .25f);
         if (CurrentHP <= 0)
         {
             GameAudio.PlayFailure();
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            JuicePass.ChangeScene(SceneManager.GetActiveScene().name, JuicePass.Event.Death, transform.position + Vector3.up * .25f);
             return;
         }
+        JuicePass.Impact();
         StartCoroutine(Invincibility());
     }
 
     public void Heal(int amount)
     {
+        if (CurrentHP <= 0 || JuicePass.Transitioning) return;
         CurrentHP = Mathf.Min(maxHP, CurrentHP + amount);
+        JuicePass.Burst(JuicePass.Event.Pickup, transform.position);
         GameAudio.Play("Pickup", 0.8f);
     }
 

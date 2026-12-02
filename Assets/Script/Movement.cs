@@ -16,6 +16,7 @@ public class Movement : MonoBehaviour
     private MidtermLevel level;
     private int coins;
     private int coinsTotal;
+    private bool wasAirborne;
 
     void Awake()
     {
@@ -44,10 +45,11 @@ public class Movement : MonoBehaviour
 
     void Update()
     {
+        if (JuicePass.Transitioning) return;
         if (transform.position.y < -12f)
         {
             GameAudio.PlayFailure();
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            JuicePass.ChangeScene(SceneManager.GetActiveScene().name, JuicePass.Event.Death, transform.position);
             return;
         }
 
@@ -73,13 +75,23 @@ public class Movement : MonoBehaviour
 
     public void OnJump(InputValue value)
     {
-        if (!value.isPressed || !IsGrounded()) return;
+        if (!value.isPressed || JuicePass.Transitioning || Time.timeScale == 0f || !IsGrounded()) return;
         rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
         GameAudio.Play("Jump", 0.75f);
+        if (playerCollider != null)
+            JuicePass.Burst(JuicePass.Event.Jump, new Vector3(transform.position.x, playerCollider.bounds.min.y + .08f, transform.position.z));
     }
 
     void FixedUpdate()
     {
+        if (JuicePass.Transitioning) return;
+        if (!IsGrounded()) wasAirborne = true;
+        else if (wasAirborne)
+        {
+            wasAirborne = false;
+            if (playerCollider != null)
+                JuicePass.Burst(JuicePass.Event.Landing, new Vector3(transform.position.x, playerCollider.bounds.min.y + .08f, transform.position.z));
+        }
         Vector3 direction;
         Camera cam = Camera.main;
         if (cam != null)
@@ -106,8 +118,10 @@ public class Movement : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
+        if (JuicePass.Transitioning) return;
         if (other.CompareTag("Coin"))
         {
+            JuicePass.Burst(JuicePass.Event.Pickup, other.transform.position);
             Destroy(other.gameObject);
             coins++;
             if (level != null) level.CollectCoin();

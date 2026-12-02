@@ -70,6 +70,7 @@ public class MidtermLevel : MonoBehaviour
         if (health != null) health.maxHP = 3;
         AddNinja();
         PrepareCamera();
+        JuicePass.Install(Camera.main);
         CreateEnvironment();
         CreateCanvasHUD();
         if (stage == 1) BuildLevelOne();
@@ -497,6 +498,7 @@ public class MidtermLevel : MonoBehaviour
 
     public void TryExit()
     {
+        if (JuicePass.Transitioning) return;
         if (stage == 3 && !bossDefeated)
         {
             ShowMessage("Defeat the boss first!", 2.4f);
@@ -521,10 +523,8 @@ public class MidtermLevel : MonoBehaviour
         {
             Debug.LogWarning("SaveManager was not found!");
         }
-        SceneManager.LoadScene(
-            stage == 1 ? "Level2" :
-            stage == 2 ? "Level3" : "Win"
-        );
+        JuicePass.ChangeScene(stage == 1 ? "Level2" : stage == 2 ? "Level3" : "Win",
+            JuicePass.Event.Win, transform.position + Vector3.up * .25f);
 
     }
 
