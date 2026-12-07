@@ -84,12 +84,33 @@ public class EnemyLevelSetup : MonoBehaviour
             new Vector3(1f, 0.25f, -4.5f)
         );
 
+        // Replace the old capsule meshes with lightweight, readable models.
+        ConfigureEnemyVisual("PatrollerRoot", EnemyVisualRig.Kind.Patroller);
+        ConfigureEnemyVisual("ShooterRoot", EnemyVisualRig.Kind.Shooter);
+        ConfigureEnemyVisual("ChargerRoot", EnemyVisualRig.Kind.Charger);
+
         Debug.Log(
             "EnemyLevelSetup: Built NavMesh from " +
             platformCount + " real platforms."
         );
     }
 
+
+    private void ConfigureEnemyVisual(string objectName, EnemyVisualRig.Kind kind)
+    {
+        GameObject enemy = GameObject.Find(objectName);
+        if (enemy == null)
+        {
+            Debug.LogWarning("EnemyLevelSetup: " + objectName + " not found; keeping its original visual.");
+            return;
+        }
+
+        EnemyVisualRig rig = enemy.GetComponent<EnemyVisualRig>();
+        if (rig == null)
+            rig = enemy.AddComponent<EnemyVisualRig>();
+
+        rig.Initialize(kind);
+    }
 
     private void MoveEnemy(string name, Vector3 position)
     {

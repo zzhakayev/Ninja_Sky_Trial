@@ -24,6 +24,7 @@ public class MidtermLevel : MonoBehaviour
     private GUIStyle smallStyle;
     private GUIStyle centeredStyle;
     private TextMeshProUGUI canvasStats;
+    private SkyStageArt stageArt;
     private static readonly Color cyan = new Color(0.15f, 0.9f, 0.96f);
     private static readonly Color purple = new Color(0.37f, 0.29f, 0.83f);
     private static readonly Color magenta = new Color(0.92f, 0.26f, 0.60f);
@@ -265,7 +266,7 @@ public class MidtermLevel : MonoBehaviour
     void Platform(float x, float z, float width, float length, Color color, bool moving = false, float elevation = 0f)
     {
         GameObject platform = Primitive(moving ? "Moving Platform" : "Floating Platform", PrimitiveType.Cube,
-            new Vector3(x, -0.55f + elevation, z), new Vector3(width, 1.1f, length), color);
+            new Vector3(x, -0.55f + elevation, z), new Vector3(width, 1.1f, length), stageArt != null ? stageArt.Surface(color, moving) : color);
         Primitive("Platform Glow Trim", PrimitiveType.Cube, new Vector3(x, 0.035f + elevation, z),
             new Vector3(width + 0.12f, 0.08f, length + 0.12f), new Color(color.r * 0.65f, color.g * 0.75f, color.b * 0.8f), false)
             .transform.SetParent(platform.transform, true);
@@ -273,9 +274,10 @@ public class MidtermLevel : MonoBehaviour
         {
             Primitive("Rune Edge", PrimitiveType.Cube,
                 new Vector3(x + side * (width * 0.42f), 0.105f + elevation, z),
-                new Vector3(0.09f, 0.025f, length * 0.68f), cyan, false)
+                new Vector3(0.09f, 0.025f, length * 0.68f), stageArt != null ? stageArt.EdgeColor : cyan, false)
                 .transform.SetParent(platform.transform, true);
         }
+        if (stageArt != null) stageArt.DecoratePlatform(platform.transform, width, length, moving);
         if (moving)
         {
             Rigidbody rb = platform.AddComponent<Rigidbody>();
@@ -326,13 +328,14 @@ public class MidtermLevel : MonoBehaviour
         GameObject enemy = Primitive("Patrol Drone", PrimitiveType.Capsule, position,
             new Vector3(0.7f, 0.7f, 0.7f), magenta);
         enemy.GetComponent<Collider>().isTrigger = true;
+        EnemyVisualRig visualRig = enemy.AddComponent<EnemyVisualRig>();
+        visualRig.Initialize(EnemyVisualRig.Kind.Patroller);
+
         Rigidbody rb = enemy.AddComponent<Rigidbody>();
         rb.isKinematic = true;
         rb.useGravity = false;
         PatrolEnemy patrol = enemy.AddComponent<PatrolEnemy>();
         patrol.offset = new Vector3(distance, 0f, 0f);
-        Primitive("Drone Eye", PrimitiveType.Sphere, position + new Vector3(0, 0.08f, -0.36f),
-            new Vector3(0.22f, 0.22f, 0.22f), cyan, false).transform.SetParent(enemy.transform, true);
     }
 
     void CreatePortal(float z, bool locked, float elevation = 0f)
@@ -352,18 +355,8 @@ public class MidtermLevel : MonoBehaviour
 
     void CreateEnvironment()
     {
-        RenderSettings.ambientLight = new Color(0.63f, 0.68f, 0.83f);
-        Camera camera = Camera.main;
-        if (camera != null) camera.backgroundColor = stage == 3 ? new Color(0.12f, 0.03f, 0.15f) : dark;
-        for (int i = 0; i < 15; i++)
-        {
-            float x = (i % 2 == 0 ? -1f : 1f) * (9f + (i % 3) * 4f);
-            float z = -17f + i * 3.7f;
-            Primitive("Sky Ruin", PrimitiveType.Cube,
-                new Vector3(x, -2.8f + (i % 3) * 0.45f, z),
-                new Vector3(1.5f + i % 3, 2.4f + i % 4, 1.7f),
-                stage == 3 ? new Color(0.25f, 0.12f, 0.38f) : new Color(0.11f, 0.28f, 0.39f), false);
-        }
+        stageArt = new GameObject("Sky Stage Art").AddComponent<SkyStageArt>();
+        stageArt.Initialize(stage);
     }
 
     void BuildLevelOne()
@@ -422,18 +415,13 @@ public class MidtermLevel : MonoBehaviour
         Hazard(new Vector3(5.3f, 0.2f, 5.5f), 1.1f);
         GameObject guardian = Primitive("Guardian Boss", PrimitiveType.Capsule,
             new Vector3(0f, 1.7f, 8f), Vector3.one * 1.55f, magenta);
+        EnemyVisualRig guardianVisual = guardian.AddComponent<EnemyVisualRig>();
+        guardianVisual.Initialize(EnemyVisualRig.Kind.Guardian);
+
         boss = guardian.AddComponent<BossEnemy>();
         boss.maxHP = 8;
         boss.target = transform;
         boss.level = this;
-        Primitive("Guardian Crown", PrimitiveType.Sphere, new Vector3(0, 3.25f, 8),
-            new Vector3(0.9f, 0.3f, 0.9f), orange, false).transform.SetParent(guardian.transform, true);
-        Primitive("Guardian Eyes", PrimitiveType.Cube, new Vector3(0f, 2.0f, 6.82f),
-            new Vector3(0.85f, 0.14f, 0.11f), cyan, false).transform.SetParent(guardian.transform, true);
-        Primitive("Guardian Left Horn", PrimitiveType.Capsule, new Vector3(-0.85f, 3.3f, 8f),
-            new Vector3(0.32f, 1.3f, 0.32f), cyan, false).transform.SetParent(guardian.transform, true);
-        Primitive("Guardian Right Horn", PrimitiveType.Capsule, new Vector3(0.85f, 3.3f, 8f),
-            new Vector3(0.32f, 1.3f, 0.32f), cyan, false).transform.SetParent(guardian.transform, true);
         CreatePortal(15f, true);
     }
 

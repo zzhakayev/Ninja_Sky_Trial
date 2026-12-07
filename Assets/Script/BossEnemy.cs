@@ -14,7 +14,8 @@ public class BossEnemy : MonoBehaviour
     void Start()
     {
         CurrentHP = maxHP;
-        bossRenderer = GetComponent<Renderer>();
+        EnemyVisualRig visualRig = GetComponent<EnemyVisualRig>();
+        bossRenderer = visualRig != null ? visualRig.PrimaryRenderer : GetComponent<Renderer>();
         if (bossRenderer != null && bossRenderer.GetComponent<JuiceHitFlash>() == null)
             bossRenderer.gameObject.AddComponent<JuiceHitFlash>();
         StartCoroutine(AttackRoutine());

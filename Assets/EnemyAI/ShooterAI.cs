@@ -32,6 +32,7 @@ public class ShooterAI : MonoBehaviour
 
     private NavMeshAgent agent;
     private Renderer body;
+    private EnemyVisualRig visualRig;
     private MaterialPropertyBlock colorBlock;
     private Camera gameCamera;
 
@@ -44,7 +45,8 @@ public class ShooterAI : MonoBehaviour
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
-        body = GetComponentInChildren<Renderer>();
+        visualRig = GetComponent<EnemyVisualRig>();
+        body = visualRig != null ? visualRig.PrimaryRenderer : GetComponentInChildren<Renderer>();
         colorBlock = new MaterialPropertyBlock();
         gameCamera = Camera.main;
     }
@@ -372,6 +374,12 @@ public class ShooterAI : MonoBehaviour
 
     private void SetColor(Color color)
     {
+        if (visualRig != null)
+        {
+            visualRig.SetStateTint(color);
+            return;
+        }
+
         if (body == null)
             return;
 
