@@ -103,10 +103,10 @@ public class MidtermLevel : MonoBehaviour
 
         Physics.SyncTransforms();
         string intro = stage == 1
-            ? "Reach the portal. Collect " + coinGoal + " coins!"
+            ? SkyLocalization.F("Reach the portal. Collect {0} coins!", coinGoal)
             : stage == 2
-                ? "Moving platforms ahead. Collect " + coinGoal + " coins!"
-                : "BOSS BATTLE! Use FIRE to defeat the Guardian.";
+                ? SkyLocalization.F("Moving platforms ahead. Collect {0} coins!", coinGoal)
+                : SkyLocalization.T("BOSS BATTLE! Use FIRE to defeat the Guardian.");
         ShowMessage(intro, 6f);
     }
 
@@ -433,7 +433,7 @@ public class MidtermLevel : MonoBehaviour
     public void CollectCoin()
     {
         coinCount++;
-        ShowMessage(coinCount >= coinGoal ? "Portal unlocked!" : "Energy collected: " + coinCount + "/" + coinGoal, 2.2f);
+        ShowMessage(coinCount >= coinGoal ? SkyLocalization.T("Portal unlocked!") : SkyLocalization.F("Coins collected: {0}/{1}", coinCount, coinGoal), 2.2f);
     }
 
     public void TryExit()
@@ -441,12 +441,12 @@ public class MidtermLevel : MonoBehaviour
         if (JuicePass.Transitioning || exitPending || GameOverScreen.IsOpen || (health != null && health.IsDead)) return;
         if (stage == 3 && !bossDefeated)
         {
-            ShowMessage("Defeat the boss first!", 2.4f);
+            ShowMessage(SkyLocalization.T("Defeat the boss first!"), 2.4f);
             return;
         }
         if (coinCount < coinGoal)
         {
-            ShowMessage("Collect " + (coinGoal - coinCount) + " more coins!", 2.3f);
+            ShowMessage(SkyLocalization.F("Collect {0} more coins!", coinGoal - coinCount), 2.3f);
             return;
         }
 
@@ -478,7 +478,7 @@ public class MidtermLevel : MonoBehaviour
     {
         bossDefeated = true;
         if (portal != null) portal.SetActive(true);
-        ShowMessage("GUARDIAN DEFEATED! Enter the portal!", 8f);
+        ShowMessage(SkyLocalization.T("GUARDIAN DEFEATED! Enter the portal!"), 8f);
     }
 
     void ShowMessage(string text, float duration)

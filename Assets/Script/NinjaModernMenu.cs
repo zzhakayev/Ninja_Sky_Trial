@@ -35,7 +35,7 @@ public class NinjaModernMenu : MonoBehaviour
     private void Awake()
     {
         portrait = Screen.height > Screen.width;
-        font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        font = SkyLocalization.FontAsset;
         if (font == null) font = TMP_Settings.defaultFontAsset;
         BuildInterface();
         Show(homePanel);
@@ -106,8 +106,8 @@ public class NinjaModernMenu : MonoBehaviour
         float top = portrait ? 220 : 119;
         float spacing = portrait ? 93 : 60;
         HelpLine(parent, top, "MOVE", "WASD / ARROW KEYS  OR  ON-SCREEN JOYSTICK");
-        HelpLine(parent, top - spacing, "JUMP", "SPACE  OR  GREEN JUMP BUTTON");
-        HelpLine(parent, top - spacing * 2, "FIRE", "X / LEFT MOUSE  OR  RED FIRE BUTTON");
+        HelpLine(parent, top - spacing, "JUMP", "SPACE OR JUMP BUTTON");
+        HelpLine(parent, top - spacing * 2, "FIRE", "X / LEFT MOUSE OR FIRE BUTTON");
         HelpLine(parent, top - spacing * 3, "LEVELS", "COLLECT THE REQUIRED COINS AND FIND THE PORTAL");
         HelpLine(parent, top - spacing * 4, "HEALTH", "AVOID HAZARDS AND PICK UP HEALING CRYSTALS");
         HelpLine(parent, top - spacing * 5, "BOSS", "DODGE GUARDIAN ATTACKS AND SHOOT UNTIL 0 HP");
@@ -116,7 +116,22 @@ public class NinjaModernMenu : MonoBehaviour
 
     private void BuildSettings(Transform parent)
     {
-        PageTitle(parent, "SETTINGS", "PLAYER, AUDIO AND PROGRESS");
+        if (portrait)
+        {
+            Label(parent, "SETTINGS", new Vector2(0, 407), new Vector2(620, 76), 52, Highlight, FontStyles.Bold, TextAlignmentOptions.Center);
+            Label(parent, "PLAYER, AUDIO AND PROGRESS", new Vector2(0, 350), new Vector2(620, 36), 20, SoftText, FontStyles.Normal, TextAlignmentOptions.Center);
+            Image(parent, "Title rule", Highlight, new Vector2(0, 323), new Vector2(470, 2));
+        }
+        else PageTitle(parent, "SETTINGS", "PLAYER, AUDIO AND PROGRESS");
+        string[] languages = { "EN", "RU", "KK" };
+        for (int i = 0; i < languages.Length; i++)
+        {
+            int choice = i;
+            bool selected = SkyLocalization.Language == choice;
+            MenuButton(parent, languages[i], new Vector2((portrait ? 0 : 180) + (i - 1) * (portrait ? 167 : 97), portrait ? 265 : 116),
+                new Vector2(portrait ? 152 : 88, portrait ? 48 : 36), selected ? Highlight : ButtonColor,
+                selected ? BackgroundColor : LightText, () => ChangeLanguage(choice));
+        }
         float width = portrait ? 500 : 320;
         float lx = portrait ? 0 : -180, rx = portrait ? 0 : 180;
         Label(parent, "PLAYER NAME", new Vector2(lx, portrait ? 206 : 104), new Vector2(width, 36), 22, SoftText, FontStyles.Bold, TextAlignmentOptions.Center);
@@ -144,6 +159,17 @@ public class NinjaModernMenu : MonoBehaviour
 
     // All three level buttons are created from the same UI helper.
     // Their locked/unlocked state comes from SaveManager, not PlayerPrefs.
+    private void ChangeLanguage(int choice)
+    {
+        if (SkyLocalization.Language == choice) return;
+        SkyLocalization.SetLanguage(choice);
+        GameObject oldCanvas = root.gameObject;
+        oldCanvas.SetActive(false);
+        Destroy(oldCanvas);
+        BuildInterface();
+        Show(settingsPanel);
+    }
+
     private void BuildLevelSelect(Transform parent)
     {
         PageTitle(parent, "LEVEL SELECT", "CHOOSE YOUR NEXT CHALLENGE");
@@ -156,7 +182,7 @@ public class NinjaModernMenu : MonoBehaviour
         {
             int levelNumber = i + 1; // Capture a distinct level for each button.
             TextMeshProUGUI label;
-            MenuButton(parent, "LEVEL " + levelNumber,
+            MenuButton(parent, SkyLocalization.F("LEVEL {0}", levelNumber),
                 new Vector2(0, top - step * i),
                 new Vector2(width, height), ButtonColor, LightText,
                 () => OpenLevel(levelNumber), out label);
@@ -200,8 +226,8 @@ public class NinjaModernMenu : MonoBehaviour
             levelButtons[i].GetComponent<Image>().color = unlocked ? Highlight : ButtonColor;
             levelButtonLabels[i].color = unlocked ? BackgroundColor : SoftText;
             levelButtonLabels[i].text = unlocked
-                ? "LEVEL " + (i + 1) + "  -  UNLOCKED"
-                : "LEVEL " + (i + 1) + "  -  LOCKED";
+                ? SkyLocalization.F("LEVEL {0} - UNLOCKED", i + 1)
+                : SkyLocalization.F("LEVEL {0} - LOCKED", i + 1);
         }
     }
 
@@ -209,7 +235,7 @@ public class NinjaModernMenu : MonoBehaviour
     {
         if (continueButtonText == null) return;
         int level = HighestUnlockedLevel();
-        continueButtonText.text = level == 1 ? "START GAME" : "CONTINUE  -  LEVEL " + level;
+        continueButtonText.text = level == 1 ? SkyLocalization.T("START GAME") : SkyLocalization.F("CONTINUE - LEVEL {0}", level);
     }
 
     private void ContinueGame()
@@ -269,8 +295,8 @@ public class NinjaModernMenu : MonoBehaviour
         if (resetWarningText != null)
         {
             resetWarningText.text = data == null
-                ? "Delete saved game progress? This cannot be undone."
-                : "Delete " + data.totalCoins + " saved coins and all unlocked levels?\nThis cannot be undone.";
+                ? SkyLocalization.T("Delete saved game progress? This cannot be undone.")
+                : SkyLocalization.F("Delete {0} saved coins and all unlocked levels?\nThis cannot be undone.", data.totalCoins);
         }
         resetConfirmOverlay.SetActive(true);
     }
@@ -308,7 +334,7 @@ public class NinjaModernMenu : MonoBehaviour
         if (vibrationButtonText == null) return;
         SaveManager manager = SaveManager.Instance;
         bool vibration = manager == null || manager.Data == null || manager.Data.vibrationEnabled;
-        vibrationButtonText.text = vibration ? "VIBRATION: ON" : "VIBRATION: OFF";
+        vibrationButtonText.text = SkyLocalization.T(vibration ? "VIBRATION: ON" : "VIBRATION: OFF");
     }
 
     private float cardTextWidth()
@@ -345,6 +371,7 @@ public class NinjaModernMenu : MonoBehaviour
         TextMeshProUGUI placeholder = Label(viewport, "ENTER PLAYER NAME", Vector2.zero, size - new Vector2(38, 10), portrait ? 25 : 21, SoftText, FontStyles.Italic, TextAlignmentOptions.Center);
         input.textViewport = viewport;
         input.textComponent = entry;
+        input.fontAsset = font;
         input.placeholder = placeholder;
         input.characterLimit = 20;
         input.text = PlayerPrefs.GetString("PlayerName", "Player");
@@ -402,7 +429,7 @@ public class NinjaModernMenu : MonoBehaviour
     private void RefreshMusic()
     {
         bool enabled = SaveManager.Instance == null || SaveManager.Instance.Data.musicEnabled;
-        if (musicButtonText != null) musicButtonText.text = enabled ? "MUSIC: ON" : "MUSIC: OFF";
+        if (musicButtonText != null) musicButtonText.text = SkyLocalization.T(enabled ? "MUSIC: ON" : "MUSIC: OFF");
     }
 
     private void RefreshVolume()
@@ -464,13 +491,14 @@ public class NinjaModernMenu : MonoBehaviour
         Place(obj.GetComponent<RectTransform>(), position, size);
         TextMeshProUGUI label = obj.GetComponent<TextMeshProUGUI>();
         if (font != null) label.font = font;
-        label.text = value;
+        label.text = SkyLocalization.T(value);
         label.color = color;
         label.fontStyle = style;
         label.fontSize = sizeFont;
+        SkyLocalization.Style(label, sizeFont);
         label.alignment = align;
         label.raycastTarget = false;
-        label.overflowMode = TextOverflowModes.Overflow;
+        label.overflowMode = TextOverflowModes.Truncate;
         return label;
     }
 

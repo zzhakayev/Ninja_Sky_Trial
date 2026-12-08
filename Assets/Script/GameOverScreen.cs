@@ -69,7 +69,7 @@ public sealed class GameOverScreen : MonoBehaviour
         if (lastReady == ready) return;
         lastReady = ready;
         reviveButton.interactable = ready;
-        status.text = usedRevive ? "REVIVE ALREADY USED" : ready ? "ONE REVIVE AVAILABLE" : "REWARDED AD NOT AVAILABLE";
+        status.text = SkyLocalization.T(usedRevive ? "REVIVE ALREADY USED" : ready ? "ONE REVIVE AVAILABLE" : "REWARDED AD NOT AVAILABLE");
     }
 
     private void RequestRevive()
@@ -77,7 +77,7 @@ public sealed class GameOverScreen : MonoBehaviour
         if (active != this || !CanRevive()) return;
         pending = true;
         reviveButton.interactable = restartButton.interactable = menuButton.interactable = false;
-        status.text = "OPENING REWARDED AD...";
+        status.text = SkyLocalization.T("OPENING REWARDED AD...");
         int id = ++requestId;
         try { ShowRewarded(earned => OnRewardCompleted(id, earned)); }
         catch (Exception e)
@@ -102,7 +102,7 @@ public sealed class GameOverScreen : MonoBehaviour
         restartButton.interactable = menuButton.interactable = true;
         lastReady = null;
         RefreshAvailability();
-        status.text = "NO REWARD EARNED";
+        status.text = SkyLocalization.T("NO REWARD EARNED");
     }
 
     private void Restart()
@@ -159,7 +159,7 @@ public sealed class GameOverScreen : MonoBehaviour
         Block(card.rectTransform, "Top accent", new Vector2(0, 336), new Vector2(630, 8), Pink);
         Label(card.rectTransform, "Eyebrow", "NINJA SKY TRIAL", new Vector2(0, 270), new Vector2(590, 42), 24, Cyan);
         Label(card.rectTransform, "Title", "GAME OVER", new Vector2(0, 202), new Vector2(590, 84), 60, Pink);
-        Label(card.rectTransform, "Reason", fell ? "You fell into the abyss." : "Your energy has run out.", new Vector2(0, 125), new Vector2(560, 68), 29, White);
+        Label(card.rectTransform, "Reason", fell ? "You fell into the abyss." : "You ran out of health.", new Vector2(0, 125), new Vector2(560, 68), 29, White);
         reviveButton = MakeButton(card.rectTransform, "WATCH AD / REVIVE", 40, Cyan, Navy, RequestRevive);
         status = Label(card.rectTransform, "Ad status", "", new Vector2(0, -27), new Vector2(560, 45), 22, White);
         restartButton = MakeButton(card.rectTransform, "RESTART LEVEL", -108, new Color32(37, 58, 91, 255), White, Restart);
@@ -191,9 +191,10 @@ public sealed class GameOverScreen : MonoBehaviour
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
         rect.anchoredPosition = pos; rect.sizeDelta = size;
         var label = obj.GetComponent<TextMeshProUGUI>();
-        label.text = text; label.fontSize = fontSize; label.color = color;
+        label.text = SkyLocalization.T(text); label.fontSize = fontSize;
+        SkyLocalization.Style(label, fontSize); label.color = color;
         label.fontStyle = FontStyles.Bold; label.alignment = TextAlignmentOptions.Center;
-        label.enableWordWrapping = true; label.raycastTarget = false;
+        label.textWrappingMode = TextWrappingModes.Normal; label.raycastTarget = false;
         return label;
     }
 

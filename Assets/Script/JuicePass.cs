@@ -245,7 +245,7 @@ public sealed class JuicePass : MonoBehaviour
     {
         if (volume != null) volume.enabled = EffectsOn;
         if (cameraData != null) cameraData.renderPostProcessing = EffectsOn;
-        if (switchLabel != null) switchLabel.text = EffectsOn ? "FX ON" : "FX OFF";
+        if (switchLabel != null) switchLabel.text = SkyLocalization.T(EffectsOn ? "FX ON" : "FX OFF");
         if (!EffectsOn)
         {
             CancelFreeze();
@@ -321,8 +321,12 @@ public sealed class JuicePass : MonoBehaviour
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
         rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
         var label = go.GetComponent<TextMeshProUGUI>();
-        label.text = value; label.fontSize = 23; label.fontStyle = FontStyles.Bold;
+        label.text = SkyLocalization.T(value); label.fontSize = 23; SkyLocalization.Style(label, 23); label.fontStyle = FontStyles.Bold;
         label.alignment = TextAlignmentOptions.Center; label.color = Color.white;
+        rt.offsetMin = new Vector2(6f, 2f); rt.offsetMax = new Vector2(-6f, -2f);
+        label.fontSizeMin = 12f;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.overflowMode = TextOverflowModes.Truncate;
         label.raycastTarget = false;
         return label;
     }

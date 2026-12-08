@@ -39,7 +39,7 @@ public sealed class SkyGameplayHUD : MonoBehaviour
         var panel = Block(sr, "Mission", tl, tl, new Vector2(18, -18), new Vector2(480, 142), Navy);
         Block(panel.rectTransform, "Accent", tl, tl, Vector2.zero, new Vector2(5, 142), Cyan);
         string title = level == 1 ? "FORGOTTEN TEMPLE" : level == 2 ? "SKY ISLANDS" : "SHADOW FORTRESS";
-        Label(panel.rectTransform, "Stage", "LEVEL 0" + level + "  /  " + title, new Vector2(18, -8), new Vector2(450, 33), 24, Cyan);
+        Label(panel.rectTransform, "Stage", SkyLocalization.F("LEVEL 0{0} / {1}", level, SkyLocalization.T(title)), new Vector2(18, -8), new Vector2(450, 33), 24, Cyan);
         hpLabel = Label(panel.rectTransform, "Health", "", new Vector2(18, -46), new Vector2(136, 35), 26, White);
         healthSegments = new Image[3];
         for (int i = 0; i < healthSegments.Length; i++)
@@ -58,7 +58,7 @@ public sealed class SkyGameplayHUD : MonoBehaviour
         hintPanel = hint.gameObject;
         hintLabel = Label(hint.rectTransform, "Hint", "", new Vector2(14, -4), new Vector2(622, 76), 27, White);
         hintLabel.alignment = TextAlignmentOptions.Center;
-        hintLabel.enableWordWrapping = true;
+        hintLabel.textWrappingMode = TextWrappingModes.Normal;
         hintPanel.SetActive(false);
     }
 
@@ -67,21 +67,21 @@ public sealed class SkyGameplayHUD : MonoBehaviour
         if (hp != lastHP || maxHP != lastMax)
         {
             lastHP = hp; lastMax = maxHP;
-            hpLabel.text = "HP " + hp + "/" + maxHP;
+            hpLabel.text = SkyLocalization.T("HP") + " " + hp + "/" + maxHP;
             for (int i = 0; i < healthSegments.Length; i++)
                 healthSegments[i].color = i < hp ? Pink : Muted;
         }
         if (coins != lastCoins || goal != lastGoal || defeated != lastDefeated)
         {
             lastCoins = coins; lastGoal = goal;
-            goalLabel.text = stage == 3 ? (defeated ? "PORTAL OPEN" : "DEFEAT THE GUARDIAN") :
-                (coins >= goal ? "PORTAL OPEN  /  " + coins + " / " + goal : "COINS  " + coins + " / " + goal);
+            goalLabel.text = stage == 3 ? SkyLocalization.T(defeated ? "PORTAL OPEN" : "DEFEAT THE GUARDIAN") :
+                (coins >= goal ? SkyLocalization.F("PORTAL OPEN / {0} / {1}", coins, goal) : SkyLocalization.F("COINS {0} / {1}", coins, goal));
             goalLabel.color = (stage == 3 ? defeated : coins >= goal) ? Cyan : Gold;
         }
         if (bossPanel != null && (guardianHP != lastBoss || guardianMax != lastBossMax || defeated != lastDefeated))
         {
             lastBoss = guardianHP; lastBossMax = guardianMax;
-            bossLabel.text = defeated ? "GUARDIAN DEFEATED" : "GUARDIAN   " + guardianHP + " / " + guardianMax;
+            bossLabel.text = defeated ? SkyLocalization.T("GUARDIAN DEFEATED") : SkyLocalization.F("GUARDIAN {0} / {1}", guardianHP, guardianMax);
             float fraction = guardianMax > 0 ? Mathf.Clamp01((float)guardianHP / guardianMax) : 0f;
             bossFill.rectTransform.sizeDelta = new Vector2(448 * fraction, 17);
             bossFill.color = defeated ? Cyan : Pink;
@@ -115,10 +115,11 @@ public sealed class SkyGameplayHUD : MonoBehaviour
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
         rt.anchoredPosition = pos; rt.sizeDelta = size;
         var label = go.GetComponent<TextMeshProUGUI>();
-        label.text = text; label.fontSize = fontSize;
+        label.text = SkyLocalization.T(text); label.fontSize = fontSize;
+        SkyLocalization.Style(label, fontSize);
         label.fontStyle = FontStyles.Bold; label.color = color;
         label.alignment = TextAlignmentOptions.MidlineLeft;
-        label.enableWordWrapping = false; label.raycastTarget = false;
+        label.textWrappingMode = TextWrappingModes.NoWrap; label.raycastTarget = false;
         return label;
     }
 
@@ -143,6 +144,22 @@ public sealed class SkyGameplayHUD : MonoBehaviour
                 if (text.name == "JumpText" || text.name == "FireText")
                 {
                     text.color = White; text.fontStyle = FontStyles.Bold;
+                    // The original label is 200 units wide, but the input button is 140.
+                    // Fit the visual label inside its parent; never resize the input button.
+                    RectTransform rt = text.rectTransform;
+                    rt.anchorMin = Vector2.zero;
+                    rt.anchorMax = Vector2.one;
+                    rt.pivot = new Vector2(.5f, .5f);
+                    rt.offsetMin = new Vector2(10f, 10f);
+                    rt.offsetMax = new Vector2(-10f, -10f);
+                    text.margin = Vector4.zero;
+                    text.alignment = TextAlignmentOptions.Center;
+                    SkyLocalization.Style(text, 36f);
+                    text.fontSizeMin = 14f;
+                    text.fontSizeMax = 36f;
+                    text.textWrappingMode = TextWrappingModes.NoWrap;
+                    text.overflowMode = TextOverflowModes.Truncate;
+                    text.text = SkyLocalization.T(text.name == "JumpText" ? "JUMP" : "FIRE");
                     text.raycastTarget = false;
                 }
             }
@@ -174,6 +191,10 @@ public sealed class SkyGameplayHUD : MonoBehaviour
             }
         }
         foreach (var text in pause.GetComponentsInChildren<TextMeshProUGUI>(true))
-            if (text.name == "PauseTitle") { text.color = Cyan; text.fontStyle = FontStyles.Bold; }
+            {
+                SkyLocalization.Style(text, text.fontSize);
+                text.text = SkyLocalization.T(text.text.Trim());
+                if (text.name == "PauseTitle") { text.color = Cyan; text.fontStyle = FontStyles.Bold; }
+            }
     }
 }
