@@ -1,5 +1,7 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Pool;
+using Unity.Profiling;
 
 public class BossEnemy : MonoBehaviour
 {
@@ -10,6 +12,12 @@ public class BossEnemy : MonoBehaviour
     private Renderer bossRenderer;
     private GameObject activeWarning;
     private bool defeated;
+    // Phase two: 3 shots per ~1.6 seconds; 7 seconds lifetime.
+    private const int PoolCapacity = 24;
+    private ObjectPool<BossProjectile> projectilePool;
+    private Transform poolRoot;
+    private MaterialPropertyBlock projectileColor;
+    private static readonly ProfilerMarker RentMarker = new ProfilerMarker("Ninja.BossProjectile.Get");
 
     void Start()
     {
@@ -18,6 +26,7 @@ public class BossEnemy : MonoBehaviour
         bossRenderer = visualRig != null ? visualRig.PrimaryRenderer : GetComponent<Renderer>();
         if (bossRenderer != null && bossRenderer.GetComponent<JuiceHitFlash>() == null)
             bossRenderer.gameObject.AddComponent<JuiceHitFlash>();
+        WarmProjectilePool();
         StartCoroutine(AttackRoutine());
     }
 
@@ -94,22 +103,48 @@ public class BossEnemy : MonoBehaviour
         }
     }
 
-    void SpawnShot(Vector3 direction, float speed)
+    private void WarmProjectilePool()
+    {
+        // Scene-local root allows existing shots to expire even after boss defeat.
+        poolRoot = new GameObject("Guardian Projectile Pool").transform;
+        projectileColor = new MaterialPropertyBlock();
+        Color red = new Color(1f, 0.22f, 0.25f);
+        projectileColor.SetColor("_BaseColor", red);
+        projectileColor.SetColor("_Color", red);
+        projectilePool = new ObjectPool<BossProjectile>(CreateProjectile, null,
+            shot => shot.gameObject.SetActive(false),
+            shot => Destroy(shot.gameObject), true, PoolCapacity, PoolCapacity);
+        var warmup = new BossProjectile[PoolCapacity];
+        for (int i = 0; i < warmup.Length; i++) warmup[i] = projectilePool.Get();
+        for (int i = 0; i < warmup.Length; i++) projectilePool.Release(warmup[i]);
+    }
+
+    private BossProjectile CreateProjectile()
     {
         GameObject shot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         shot.name = "Boss Projectile";
-        shot.transform.position = transform.position + direction * 1.25f;
+        shot.SetActive(false);
+        shot.transform.SetParent(poolRoot, false);
         shot.transform.localScale = Vector3.one * 0.48f;
-        Collider col = shot.GetComponent<Collider>();
-        col.isTrigger = true;
+        shot.GetComponent<Collider>().isTrigger = true;
         Rigidbody rb = shot.AddComponent<Rigidbody>();
         rb.isKinematic = true;
         rb.useGravity = false;
         Renderer renderer = shot.GetComponent<Renderer>();
-        if (renderer != null) renderer.material.color = new Color(1f, 0.22f, 0.25f);
+        if (renderer != null) renderer.SetPropertyBlock(projectileColor);
         BossProjectile projectile = shot.AddComponent<BossProjectile>();
-        projectile.direction = direction;
-        projectile.speed = speed;
+        projectile.SetPool(projectilePool);
+        return projectile;
+    }
+
+    void SpawnShot(Vector3 direction, float speed)
+    {
+        if (projectilePool == null || projectilePool.CountInactive == 0) return;
+        using (RentMarker.Auto())
+        {
+            BossProjectile projectile = projectilePool.Get();
+            projectile.Launch(transform.position + direction * 1.25f, direction, speed);
+        }
     }
 
     void OnCollisionEnter(Collision collision)
