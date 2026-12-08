@@ -1,8 +1,6 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using TMPro;
-using UnityEngine.UI;
 
 [DefaultExecutionOrder(-100)]
 public class MidtermLevel : MonoBehaviour
@@ -11,6 +9,8 @@ public class MidtermLevel : MonoBehaviour
     public RuntimeAnimatorController ninjaController;
 
     private int stage;
+    private bool exitPending;
+    public bool ExitPending => exitPending;
     private int coinCount;
     private int coinGoal;
     private LevelData levelData;
@@ -20,10 +20,7 @@ public class MidtermLevel : MonoBehaviour
     private BossEnemy boss;
     private GameObject portal;
     private Health health;
-    private GUIStyle titleStyle;
-    private GUIStyle smallStyle;
-    private GUIStyle centeredStyle;
-    private TextMeshProUGUI canvasStats;
+    private SkyGameplayHUD gameplayHUD;
     private SkyStageArt stageArt;
     private static readonly Color cyan = new Color(0.15f, 0.9f, 0.96f);
     private static readonly Color purple = new Color(0.37f, 0.29f, 0.83f);
@@ -116,6 +113,7 @@ public class MidtermLevel : MonoBehaviour
     // Wait until all Awake methods (including the runtime NavMesh setup) have run.
     private void Start()
     {
+        if (gameplayHUD != null) gameplayHUD.StyleExistingControls();
         if (HasConfiguredWaves())
             StartCoroutine(SpawnConfiguredWaves());
     }
@@ -187,12 +185,12 @@ public class MidtermLevel : MonoBehaviour
         if (cam == null) return;
         Vector3 start = stage == 3 ? new Vector3(0f, 0.7f, -9f) : new Vector3(0f, 0.7f, -11f);
         cam.transform.position = start + new Vector3(0, 8.1f, -11.5f);
-        cam.transform.rotation = Quaternion.Euler(34f, 0f, 0f);
+        cam.transform.rotation = Quaternion.Euler(30f, 0f, 0f);
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.05f, 0.09f, 0.19f);
         CameraFollow follow = cam.GetComponent<CameraFollow>();
-        if (follow != null) { follow.target = transform; follow.arenaCenter = null; follow.portraitZoomStrength = 0.12f; }
-        cam.fieldOfView = 66f;
+        if (follow != null) { follow.target = transform; follow.arenaCenter = null; follow.portraitZoomStrength = 0.055f; }
+        cam.fieldOfView = 62f;
     }
 
     void AddNinja()
@@ -213,7 +211,7 @@ public class MidtermLevel : MonoBehaviour
         }
         model.transform.localPosition = new Vector3(0f, -0.65f, 0f);
         model.transform.localRotation = Quaternion.identity;
-        model.transform.localScale = Vector3.one * 1.45f;
+        model.transform.localScale = Vector3.one * 1.55f;
         foreach (Collider col in model.GetComponentsInChildren<Collider>()) col.enabled = false;
         Animator animator = model.GetComponent<Animator>();
         if (animator == null) animator = model.AddComponent<Animator>();
@@ -222,7 +220,7 @@ public class MidtermLevel : MonoBehaviour
         Movement movement = GetComponent<Movement>();
         if (movement != null) movement.ConnectAnimator(animator, model.transform);
         if (original != null) original.enabled = false;
-        Color[] fabric = { new Color(0.13f, 0.17f, 0.31f), new Color(0.22f, 0.38f, 0.56f), new Color(0.33f, 0.24f, 0.59f), cyan };
+        Color[] fabric = { new Color(0.27f, 0.32f, 0.46f), new Color(0.32f, 0.53f, 0.72f), new Color(0.45f, 0.34f, 0.69f), cyan };
         foreach (Renderer part in model.GetComponentsInChildren<Renderer>())
         {
             Material[] originals = part.sharedMaterials;
@@ -427,55 +425,9 @@ public class MidtermLevel : MonoBehaviour
 
     void CreateCanvasHUD()
     {
-        GameObject root = new GameObject("Ninja HUD Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        Canvas canvas = root.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 8;
-        CanvasScaler scaler = root.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1280f, 720f);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = 0.5f;
-
-        GameObject safeRoot = new GameObject(
-        "HUD SafeArea",
-        typeof(RectTransform),
-        typeof(SafeAreaFitter)
-        );
-        safeRoot.transform.SetParent(root.transform, false);
-        RectTransform safeRect = safeRoot.GetComponent<RectTransform>();
-        safeRect.anchorMin = Vector2.zero;
-        safeRect.anchorMax = Vector2.one;
-        safeRect.offsetMin = Vector2.zero;
-        safeRect.offsetMax = Vector2.zero;
-
-
-        GameObject panel = new GameObject("Stats Panel", typeof(RectTransform), typeof(Image));
-        panel.transform.SetParent(safeRoot.transform, false);
-        RectTransform rect = panel.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0f, 1f);
-        rect.anchorMax = new Vector2(0f, 1f);
-        rect.pivot = new Vector2(0f, 1f);
-        rect.anchoredPosition = new Vector2(12f, -12f);
-        rect.sizeDelta = new Vector2(325f, 84f);
-        Image background = panel.GetComponent<Image>();
-        background.color = new Color(0.03f, 0.06f, 0.16f, 0.82f);
-        background.raycastTarget = false;
-
-        GameObject textObject = new GameObject("HP and Coins", typeof(RectTransform), typeof(TextMeshProUGUI));
-        textObject.transform.SetParent(panel.transform, false);
-        RectTransform textRect = textObject.GetComponent<RectTransform>();
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(12f, 8f);
-        textRect.offsetMax = new Vector2(-6f, -7f);
-        canvasStats = textObject.GetComponent<TextMeshProUGUI>();
-        canvasStats.fontSize = 36f;
-        canvasStats.fontStyle = FontStyles.Bold;
-        canvasStats.color = Color.white;
-        canvasStats.raycastTarget = false;
-        canvasStats.enableWordWrapping = false;
-        canvasStats.text = "NINJA SKY TRIAL";
+        GameObject root = new GameObject("Ninja HUD Canvas", typeof(RectTransform));
+        gameplayHUD = root.AddComponent<SkyGameplayHUD>();
+        gameplayHUD.Build(stage);
     }
 
     public void CollectCoin()
@@ -486,7 +438,7 @@ public class MidtermLevel : MonoBehaviour
 
     public void TryExit()
     {
-        if (JuicePass.Transitioning) return;
+        if (JuicePass.Transitioning || exitPending || GameOverScreen.IsOpen || (health != null && health.IsDead)) return;
         if (stage == 3 && !bossDefeated)
         {
             ShowMessage("Defeat the boss first!", 2.4f);
@@ -498,6 +450,7 @@ public class MidtermLevel : MonoBehaviour
             return;
         }
 
+        exitPending = true;
         GameAudio.Play("Win");
         if (SaveManager.Instance != null)
         {
@@ -511,8 +464,13 @@ public class MidtermLevel : MonoBehaviour
         {
             Debug.LogWarning("SaveManager was not found!");
         }
-        JuicePass.ChangeScene(stage == 1 ? "Level2" : stage == 2 ? "Level3" : "Win",
-            JuicePass.Event.Win, transform.position + Vector3.up * .25f);
+        string nextScene = stage == 1 ? "Level2" : stage == 2 ? "Level3" : "Win";
+        void ContinueToNext()
+        {
+            if (this != null) JuicePass.ChangeScene(nextScene, JuicePass.Event.Win, transform.position + Vector3.up * .25f);
+        }
+        if (stage < 3) SkyAds.BetweenLevels(ContinueToNext);
+        else ContinueToNext();
 
     }
 
@@ -531,54 +489,12 @@ public class MidtermLevel : MonoBehaviour
 
     void Update()
     {
-        if (canvasStats != null)
-        {
-            int hp = health != null ? health.CurrentHP : 3;
-            canvasStats.text = "NINJA SKY TRIAL  /  " + stage + "\nHP " + hp + "/3     COINS " + coinCount + "/" + coinGoal;
-        }
-    }
-
-    void OnGUI()
-    {
-        if (stage == 0) return;
-        float scale = Mathf.Clamp(Screen.width / 760f, 0.7f, 1.5f);
-        if (titleStyle == null)
-        {
-            titleStyle = new GUIStyle(GUI.skin.label);
-            titleStyle.fontStyle = FontStyle.Bold;
-            titleStyle.fontSize = 24;
-            titleStyle.normal.textColor = Color.white;
-            smallStyle = new GUIStyle(titleStyle);
-            smallStyle.fontSize = 24;
-            centeredStyle = new GUIStyle(titleStyle);
-            centeredStyle.alignment = TextAnchor.MiddleCenter;
-        }
-        if (canvasStats == null)
-        {
-            GUI.Box(new Rect(12 * scale, 10 * scale, 220 * scale, 85 * scale), "");
-            GUI.Label(new Rect(22 * scale, 17 * scale, 220 * scale, 30 * scale), "NINJA SKY TRIAL  /  " + stage, titleStyle);
-            int hp = health != null ? health.CurrentHP : 3;
-            GUI.Label(new Rect(22 * scale, 50 * scale, 210 * scale, 25 * scale), "HP " + hp + "/3   |   COINS " + coinCount + "/" + coinGoal, smallStyle);
-        }
-        if (stage == 3 && boss != null)
-        {
-            float bossPanelY = Screen.height * 0.80f;
-            centeredStyle.fontSize = Mathf.Clamp(
-            Mathf.RoundToInt(Screen.width * 0.055f), 16, 28);
-            GUI.Box(new Rect(Screen.width * 0.29f, bossPanelY, Screen.width * 0.42f, 75 * scale), "");
-            GUI.Label(new Rect(Screen.width * 0.29f, bossPanelY + 2f * scale, Screen.width * 0.42f, 38f * scale), "BOSS HP " + boss.CurrentHP + "/" + boss.maxHP, centeredStyle);
-            float width = Screen.width * 0.35f;
-            GUI.color = new Color(0.35f, 0.2f, 0.3f);
-            GUI.DrawTexture(new Rect(Screen.width * 0.325f, bossPanelY + 50f * scale, width, 10 * scale), Texture2D.whiteTexture);
-            GUI.color = magenta;
-            GUI.DrawTexture(new Rect(Screen.width * 0.325f, bossPanelY + 50f * scale, width * (boss.CurrentHP / (float)boss.maxHP), 10 * scale), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-        }
-
-        if (Time.time < messageUntil)
-        {
-            float width = Mathf.Min(Screen.width - 20f, 520f * scale);
-            GUI.Box(new Rect((Screen.width - width) * 0.5f, Screen.height * 0.72f, width, 50 * scale), message);
-        }
+        if (gameplayHUD == null) return;
+        int hp = health != null ? health.CurrentHP : 3;
+        int maxHP = health != null ? health.maxHP : 3;
+        int guardianHP = boss != null ? boss.CurrentHP : 0;
+        int guardianMax = boss != null ? boss.maxHP : 8;
+        gameplayHUD.Refresh(hp, maxHP, coinCount, coinGoal, guardianHP, guardianMax,
+            bossDefeated, Time.time < messageUntil ? message : null);
     }
 }

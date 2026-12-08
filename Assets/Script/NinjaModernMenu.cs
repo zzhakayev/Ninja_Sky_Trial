@@ -30,6 +30,7 @@ public class NinjaModernMenu : MonoBehaviour
     private Slider volumeSlider, sfxSlider;
     private TextMeshProUGUI sfxText;
     private bool portrait;
+    private Button privacyOptionsButton;
 
     private void Awake()
     {
@@ -65,7 +66,7 @@ public class NinjaModernMenu : MonoBehaviour
 
         float cardWidth = portrait ? 650 : 785;
         float cardHeight = portrait ? 980 : 625;
-        RectTransform card = Image(root, "Menu card", CardColor, Vector2.zero, new Vector2(cardWidth, cardHeight));
+        RectTransform card = Image(root, "Menu card", CardColor, new Vector2(0, portrait ? 32 : 0), new Vector2(cardWidth, cardHeight));
         Image(card, "Top glow", Highlight, new Vector2(0, cardHeight / 2f - 4), new Vector2(cardWidth, 6));
 
         homePanel = Group(card, "Main menu");
@@ -127,9 +128,14 @@ public class NinjaModernMenu : MonoBehaviour
         sfxSlider = CreateSlider(parent, new Vector2(lx, portrait ? -89 : -138), new Vector2(width - 55, 38), true);
         sfxText = Label(parent, "", new Vector2(lx, portrait ? -123 : -170), new Vector2(width, 28), 18, Highlight, FontStyles.Bold, TextAlignmentOptions.Center);
         MenuButton(parent, "", new Vector2(rx, portrait ? -180 : 65), new Vector2(width, portrait ? 62 : 52), ButtonColor, LightText, ToggleMusic, out musicButtonText);
-        MenuButton(parent, "", new Vector2(rx, portrait ? -253 : -7), new Vector2(width, portrait ? 62 : 52), ButtonColor, LightText, ToggleVibration, out vibrationButtonText);
-        MenuButton(parent, "RESET PROGRESS", new Vector2(rx, portrait ? -326 : -79), new Vector2(width, portrait ? 62 : 52), new Color32(110, 38, 52, 255), LightText, AskReset);
-        MenuButton(parent, "BACK TO MENU", new Vector2(0, portrait ? -416 : -252), new Vector2(portrait ? 480 : 390, portrait ? 70 : 48), Highlight, BackgroundColor, () => Show(homePanel));
+        MenuButton(parent, "", new Vector2(rx, portrait ? -240 : -7), new Vector2(width, portrait ? 62 : 52), ButtonColor, LightText, ToggleVibration, out vibrationButtonText);
+        MenuButton(parent, "RESET PROGRESS", new Vector2(rx, portrait ? -310 : -79), new Vector2(width, portrait ? 62 : 52), new Color32(110, 38, 52, 255), LightText, AskReset);
+        MenuButton(parent, "BACK TO MENU", new Vector2(0, portrait ? -444 : -252), new Vector2(portrait ? 480 : 390, portrait ? 70 : 48), Highlight, BackgroundColor, () => Show(homePanel));
+
+        MenuButton(parent, "PRIVACY POLICY", new Vector2(portrait ? -130 : -180, portrait ? -373 : -204), new Vector2(portrait ? 245 : 265, 48), ButtonColor, LightText, SkyAds.OpenPrivacyPolicy);
+        MenuButton(parent, "PRIVACY OPTIONS", new Vector2(portrait ? 130 : 180, portrait ? -373 : -153), new Vector2(portrait ? 245 : 265, 48), ButtonColor, LightText, SkyAds.OpenPrivacyOptions, out var privacyLabel);
+        privacyOptionsButton = privacyLabel.GetComponentInParent<Button>();
+        privacyOptionsButton.interactable = SkyAds.PrivacyRequired;
 
         RefreshVolume();
         RefreshMusic();
@@ -218,6 +224,7 @@ public class NinjaModernMenu : MonoBehaviour
             Debug.LogWarning("Level is locked: " + levelNumber);
             return;
         }
+        SkyAds.SetHomeVisible(false);
         SceneManager.LoadScene("Level" + levelNumber);
     }
 
@@ -408,6 +415,11 @@ public class NinjaModernMenu : MonoBehaviour
 
     // Start/Continue and Level Select both use OpenLevel above.
 
+    private void Update()
+    {
+        if (privacyOptionsButton != null) privacyOptionsButton.interactable = SkyAds.PrivacyRequired;
+    }
+
     private void Quit()
     {
         Application.Quit();
@@ -419,6 +431,7 @@ public class NinjaModernMenu : MonoBehaviour
         if (helpPanel != null) helpPanel.SetActive(active == helpPanel);
         if (settingsPanel != null) settingsPanel.SetActive(active == settingsPanel);
         if (levelSelectPanel != null) levelSelectPanel.SetActive(active == levelSelectPanel);
+        SkyAds.SetHomeVisible(active == homePanel);
         if (active == homePanel) RefreshContinueButton();
         if (active == levelSelectPanel) RefreshLevelButtons();
         if (active == settingsPanel) RefreshVibration();

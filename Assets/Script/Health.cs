@@ -11,26 +11,86 @@ public class Health : MonoBehaviour
 
     public int CurrentHP { get; private set; }
     private bool invincible;
+    private Coroutine invincibilityRoutine;
+    private readonly List<Renderer> blinking = new List<Renderer>();
+    private Vector3 respawnPoint;
+    private GameOverScreen gameOver;
+    private MidtermLevel level;
+    public bool IsDead => CurrentHP <= 0;
 
     void Start()
     {
         CurrentHP = maxHP;
+        // MidtermLevel configures the actual spawn in Awake.
+        respawnPoint = transform.position;
+        level = GetComponent<MidtermLevel>();
+        if (level != null)
+            gameOver = gameObject.AddComponent<GameOverScreen>();
     }
 
     public void TakeDamage(int damage)
     {
-        if (invincible || CurrentHP <= 0 || JuicePass.Transitioning) return;
+        if (invincible || CurrentHP <= 0 || JuicePass.Transitioning || (level != null && level.ExitPending)) return;
         CurrentHP = Mathf.Max(0, CurrentHP - damage);
         GameAudio.Play("Hit", 0.85f);
         JuicePass.Burst(JuicePass.Event.Hurt, transform.position + Vector3.up * .25f);
         if (CurrentHP <= 0)
         {
-            GameAudio.PlayFailure();
-            JuicePass.ChangeScene(SceneManager.GetActiveScene().name, JuicePass.Event.Death, transform.position + Vector3.up * .25f);
+            FinishDeath(false);
             return;
         }
         JuicePass.Impact();
-        StartCoroutine(Invincibility());
+        invincibilityRoutine = StartCoroutine(Invincibility());
+    }
+
+    public void DieFromFall()
+    {
+        if (IsDead || JuicePass.Transitioning || (level != null && level.ExitPending)) return;
+        CurrentHP = 0;
+        FinishDeath(true);
+    }
+
+    private void FinishDeath(bool fell)
+    {
+        StopBlinking();
+        GameAudio.PlayFailure();
+        if (gameOver != null)
+        {
+            var movement = GetComponent<Movement>();
+            if (movement != null) movement.ClearMotion();
+            gameOver.Open(this, fell);
+        }
+        else
+            JuicePass.ChangeScene(SceneManager.GetActiveScene().name, JuicePass.Event.Death, transform.position);
+    }
+
+    // Called only by GameOverScreen after the ad service confirms an earned reward.
+    internal void RestoreAfterReward()
+    {
+        if (!IsDead) return;
+        StopBlinking();
+        var body = GetComponent<Rigidbody>();
+        if (body != null)
+        {
+            body.position = respawnPoint;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+        }
+        transform.position = respawnPoint;
+        var movement = GetComponent<Movement>();
+        if (movement != null) movement.ClearMotion();
+        Physics.SyncTransforms();
+        CurrentHP = maxHP;
+        invincibilityRoutine = StartCoroutine(Invincibility());
+    }
+
+    private void StopBlinking()
+    {
+        if (invincibilityRoutine != null) StopCoroutine(invincibilityRoutine);
+        invincibilityRoutine = null;
+        foreach (Renderer r in blinking) if (r != null) r.enabled = true;
+        blinking.Clear();
+        invincible = false;
     }
 
     public void Heal(int amount)
@@ -44,17 +104,19 @@ public class Health : MonoBehaviour
     IEnumerator Invincibility()
     {
         invincible = true;
-        List<Renderer> renderers = new List<Renderer>();
+        blinking.Clear();
         foreach (Renderer r in GetComponentsInChildren<Renderer>())
         {
-            if (r.enabled) renderers.Add(r);
+            if (r.enabled) blinking.Add(r);
         }
         for (int i = 0; i < 8; i++)
         {
-            foreach (Renderer r in renderers) if (r != null) r.enabled = i % 2 == 0;
+            foreach (Renderer r in blinking) if (r != null) r.enabled = i % 2 == 0;
             yield return new WaitForSeconds(0.15f);
         }
-        foreach (Renderer r in renderers) if (r != null) r.enabled = true;
+        foreach (Renderer r in blinking) if (r != null) r.enabled = true;
+        blinking.Clear();
         invincible = false;
+        invincibilityRoutine = null;
     }
 }

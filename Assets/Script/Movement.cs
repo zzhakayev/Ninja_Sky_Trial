@@ -17,17 +17,30 @@ public class Movement : MonoBehaviour
     private int coins;
     private int coinsTotal;
     private bool wasAirborne;
+    private Health playerHealth;
 
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
         playerCollider = GetComponent<Collider>();
         level = GetComponent<MidtermLevel>();
+        playerHealth = GetComponent<Health>();
     }
 
     void Start()
     {
         coinsTotal = GameObject.FindGameObjectsWithTag("Coin").Length;
+    }
+
+    public void ClearMotion()
+    {
+        moveInput = Vector2.zero;
+        wasAirborne = false;
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
     }
 
     public void ConnectAnimator(Animator animator, Transform visual)
@@ -45,11 +58,15 @@ public class Movement : MonoBehaviour
 
     void Update()
     {
-        if (JuicePass.Transitioning) return;
+        if (JuicePass.Transitioning || (playerHealth != null && playerHealth.IsDead)) return;
         if (transform.position.y < -12f)
         {
-            GameAudio.PlayFailure();
-            JuicePass.ChangeScene(SceneManager.GetActiveScene().name, JuicePass.Event.Death, transform.position);
+            if (playerHealth != null) playerHealth.DieFromFall();
+            else
+            {
+                GameAudio.PlayFailure();
+                JuicePass.ChangeScene(SceneManager.GetActiveScene().name, JuicePass.Event.Death, transform.position);
+            }
             return;
         }
 
@@ -70,12 +87,13 @@ public class Movement : MonoBehaviour
 
     public void OnMove(InputValue value)
     {
-        moveInput = value.Get<Vector2>();
+        moveInput = playerHealth != null && playerHealth.IsDead ? Vector2.zero : value.Get<Vector2>();
     }
 
     public void OnJump(InputValue value)
     {
-        if (!value.isPressed || JuicePass.Transitioning || Time.timeScale == 0f || !IsGrounded()) return;
+        if (!value.isPressed || JuicePass.Transitioning || Time.timeScale == 0f ||
+            (playerHealth != null && playerHealth.IsDead) || !IsGrounded()) return;
         rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
         GameAudio.Play("Jump", 0.75f);
         if (playerCollider != null)
@@ -84,7 +102,7 @@ public class Movement : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (JuicePass.Transitioning) return;
+        if (JuicePass.Transitioning || (playerHealth != null && playerHealth.IsDead)) return;
         if (!IsGrounded()) wasAirborne = true;
         else if (wasAirborne)
         {
@@ -118,7 +136,7 @@ public class Movement : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        if (JuicePass.Transitioning) return;
+        if (JuicePass.Transitioning || (playerHealth != null && playerHealth.IsDead)) return;
         if (other.CompareTag("Coin"))
         {
             JuicePass.Burst(JuicePass.Event.Pickup, other.transform.position);

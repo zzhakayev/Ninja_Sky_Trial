@@ -1,0 +1,179 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+// Scene-local UI. Reads gameplay state; never changes input or physics.
+public sealed class SkyGameplayHUD : MonoBehaviour
+{
+    static readonly Color Navy = new Color32(10, 20, 40, 235);
+    static readonly Color Cyan = new Color32(62, 228, 244, 255);
+    static readonly Color Pink = new Color32(255, 103, 162, 255);
+    static readonly Color Gold = new Color32(255, 208, 106, 255);
+    static readonly Color Muted = new Color32(54, 69, 101, 255);
+    static readonly Color White = new Color32(235, 245, 255, 255);
+    private TextMeshProUGUI hpLabel, goalLabel, bossLabel, hintLabel;
+    private Image[] healthSegments;
+    private Image bossFill;
+    private GameObject hintPanel, bossPanel;
+    private int stage, lastHP = -1, lastMax = -1, lastCoins = -1, lastGoal = -1, lastBoss = -1, lastBossMax = -1;
+    private bool lastDefeated;
+    private string lastHint;
+
+    public void Build(int level)
+    {
+        stage = level;
+        var canvas = gameObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 8;
+        var scaler = gameObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(720, 1280);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = Screen.width <= Screen.height ? 0f : 1f;
+        var safe = new GameObject("HUD Safe Area", typeof(RectTransform), typeof(SafeAreaFitter));
+        safe.transform.SetParent(transform, false);
+        var sr = safe.GetComponent<RectTransform>();
+        sr.anchorMin = Vector2.zero; sr.anchorMax = Vector2.one;
+        sr.offsetMin = sr.offsetMax = Vector2.zero;
+        Vector2 tl = new Vector2(0, 1);
+        var panel = Block(sr, "Mission", tl, tl, new Vector2(18, -18), new Vector2(480, 142), Navy);
+        Block(panel.rectTransform, "Accent", tl, tl, Vector2.zero, new Vector2(5, 142), Cyan);
+        string title = level == 1 ? "FORGOTTEN TEMPLE" : level == 2 ? "SKY ISLANDS" : "SHADOW FORTRESS";
+        Label(panel.rectTransform, "Stage", "LEVEL 0" + level + "  /  " + title, new Vector2(18, -8), new Vector2(450, 33), 24, Cyan);
+        hpLabel = Label(panel.rectTransform, "Health", "", new Vector2(18, -46), new Vector2(136, 35), 26, White);
+        healthSegments = new Image[3];
+        for (int i = 0; i < healthSegments.Length; i++)
+            healthSegments[i] = Block(panel.rectTransform, "Life " + (i + 1), tl, tl, new Vector2(158 + i * 49, -52), new Vector2(42, 23), Pink);
+        goalLabel = Label(panel.rectTransform, "Objective", "", new Vector2(18, -89), new Vector2(444, 42), 27, Gold);
+
+        if (stage == 3)
+        {
+            var b = Block(sr, "Guardian Status", tl, tl, new Vector2(18, -174), new Vector2(480, 91), Navy);
+            bossPanel = b.gameObject;
+            bossLabel = Label(b.rectTransform, "Guardian", "GUARDIAN", new Vector2(16, -7), new Vector2(448, 42), 27, White);
+            var track = Block(b.rectTransform, "Boss HP Track", tl, tl, new Vector2(16, -57), new Vector2(448, 17), Muted);
+            bossFill = Block(track.rectTransform, "Boss HP Fill", tl, tl, Vector2.zero, new Vector2(448, 17), Pink);
+        }
+        var hint = Block(sr, "Mission Hint", new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 198), new Vector2(650, 84), Navy);
+        hintPanel = hint.gameObject;
+        hintLabel = Label(hint.rectTransform, "Hint", "", new Vector2(14, -4), new Vector2(622, 76), 27, White);
+        hintLabel.alignment = TextAlignmentOptions.Center;
+        hintLabel.enableWordWrapping = true;
+        hintPanel.SetActive(false);
+    }
+
+    public void Refresh(int hp, int maxHP, int coins, int goal, int guardianHP, int guardianMax, bool defeated, string hint)
+    {
+        if (hp != lastHP || maxHP != lastMax)
+        {
+            lastHP = hp; lastMax = maxHP;
+            hpLabel.text = "HP " + hp + "/" + maxHP;
+            for (int i = 0; i < healthSegments.Length; i++)
+                healthSegments[i].color = i < hp ? Pink : Muted;
+        }
+        if (coins != lastCoins || goal != lastGoal || defeated != lastDefeated)
+        {
+            lastCoins = coins; lastGoal = goal;
+            goalLabel.text = stage == 3 ? (defeated ? "PORTAL OPEN" : "DEFEAT THE GUARDIAN") :
+                (coins >= goal ? "PORTAL OPEN  /  " + coins + " / " + goal : "COINS  " + coins + " / " + goal);
+            goalLabel.color = (stage == 3 ? defeated : coins >= goal) ? Cyan : Gold;
+        }
+        if (bossPanel != null && (guardianHP != lastBoss || guardianMax != lastBossMax || defeated != lastDefeated))
+        {
+            lastBoss = guardianHP; lastBossMax = guardianMax;
+            bossLabel.text = defeated ? "GUARDIAN DEFEATED" : "GUARDIAN   " + guardianHP + " / " + guardianMax;
+            float fraction = guardianMax > 0 ? Mathf.Clamp01((float)guardianHP / guardianMax) : 0f;
+            bossFill.rectTransform.sizeDelta = new Vector2(448 * fraction, 17);
+            bossFill.color = defeated ? Cyan : Pink;
+        }
+        lastDefeated = defeated;
+        if (hint != lastHint)
+        {
+            lastHint = hint;
+            hintLabel.text = hint ?? "";
+            hintPanel.SetActive(!string.IsNullOrEmpty(hint));
+        }
+    }
+
+    static Image Block(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, Color color)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = anchor; rt.pivot = pivot;
+        rt.anchoredPosition = pos; rt.sizeDelta = size;
+        var image = go.GetComponent<Image>();
+        image.color = color; image.raycastTarget = false;
+        return image;
+    }
+
+    static TextMeshProUGUI Label(Transform parent, string name, string text, Vector2 pos, Vector2 size, float fontSize, Color color)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
+        rt.anchoredPosition = pos; rt.sizeDelta = size;
+        var label = go.GetComponent<TextMeshProUGUI>();
+        label.text = text; label.fontSize = fontSize;
+        label.fontStyle = FontStyles.Bold; label.color = color;
+        label.alignment = TextAlignmentOptions.MidlineLeft;
+        label.enableWordWrapping = false; label.raycastTarget = false;
+        return label;
+    }
+
+    // Keep original Input System components and button listeners intact.
+    public void StyleExistingControls()
+    {
+        var mobile = GameObject.Find("MobileCanvas");
+        if (mobile != null)
+        {
+            foreach (var image in mobile.GetComponentsInChildren<Image>(true))
+            {
+                switch (image.gameObject.name)
+                {
+                    case "StickBG": image.color = new Color32(30, 58, 88, 235); break;
+                    case "Knob": image.color = Cyan; break;
+                    case "JUMP": image.color = new Color32(13, 107, 137, 250); break;
+                    case "FIRE": image.color = new Color32(109, 44, 139, 250); break;
+                }
+            }
+            foreach (var text in mobile.GetComponentsInChildren<TextMeshProUGUI>(true))
+            {
+                if (text.name == "JumpText" || text.name == "FireText")
+                {
+                    text.color = White; text.fontStyle = FontStyles.Bold;
+                    text.raycastTarget = false;
+                }
+            }
+        }
+        var pause = GameObject.Find("PauseCanvas");
+        if (pause == null) return;
+        var canvas = pause.GetComponent<Canvas>();
+        if (canvas != null) canvas.sortingOrder = 30;
+        foreach (var image in pause.GetComponentsInChildren<Image>(true))
+        {
+            string n = image.name;
+            if (n == "PausePanel") image.color = new Color32(5, 12, 25, 245);
+            else if (n == "PauseButton" || n == "ResumeButton" || n == "RestartButton" || n == "MainMenuButton")
+            {
+                Color color = n == "ResumeButton" ? Cyan : n == "MainMenuButton" ? new Color32(103, 43, 76, 255) : new Color32(29, 51, 82, 255);
+                image.color = color;
+                var button = image.GetComponent<Button>();
+                if (button != null)
+                {
+                    var c = button.colors;
+                    c.normalColor = Color.white; c.highlightedColor = new Color(.9f, .95f, 1f); c.selectedColor = Color.white; c.pressedColor = new Color(.7f, .8f, .9f);
+                    button.colors = c;
+                }
+                foreach (var text in image.GetComponentsInChildren<TextMeshProUGUI>(true))
+                {
+                    text.color = n == "ResumeButton" ? Navy : White;
+                    text.fontStyle = FontStyles.Bold; text.raycastTarget = false;
+                }
+            }
+        }
+        foreach (var text in pause.GetComponentsInChildren<TextMeshProUGUI>(true))
+            if (text.name == "PauseTitle") { text.color = Cyan; text.fontStyle = FontStyles.Bold; }
+    }
+}

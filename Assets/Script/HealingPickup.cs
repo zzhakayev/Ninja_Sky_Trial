@@ -6,7 +6,7 @@ public class HealingPickup : MonoBehaviour
     {
         if (!other.CompareTag("Player")) return;
         Health health = other.GetComponent<Health>();
-        if (health == null || health.CurrentHP >= health.maxHP) return;
+        if (health == null || health.IsDead || health.CurrentHP >= health.maxHP || JuicePass.Transitioning) return;
         health.Heal(1);
         Destroy(gameObject);
     }
