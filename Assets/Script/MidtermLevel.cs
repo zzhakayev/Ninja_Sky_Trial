@@ -72,6 +72,8 @@ public class MidtermLevel : MonoBehaviour
         PrepareCamera();
         JuicePass.Install(Camera.main);
         CreateEnvironment();
+        Transform ninjaModel = transform.Find("Ninja Character");
+        if (ninjaModel != null) stageArt.DecorateNinja(ninjaModel);
         CreateCanvasHUD();
         if (stage == 1) BuildLevelOne();
         if (stage == 2) BuildLevelTwo();
@@ -103,6 +105,7 @@ public class MidtermLevel : MonoBehaviour
             ? levelData.playerSpawnPoint
             : defaultSpawn;
 
+        UpdatePortalArt();
         Physics.SyncTransforms();
         string intro = stage == 1
             ? SkyLocalization.F("Reach the portal. Collect {0} coins!", coinGoal)
@@ -259,7 +262,7 @@ public class MidtermLevel : MonoBehaviour
         if (!collider)
         {
             Collider c = go.GetComponent<Collider>();
-            if (c != null) Destroy(c);
+            if (c != null) { c.enabled = false; Destroy(c); }
         }
         return go;
     }
@@ -312,6 +315,7 @@ public class MidtermLevel : MonoBehaviour
         coin.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
         coin.GetComponent<Collider>().isTrigger = true;
         coin.AddComponent<SpinPickup>();
+        if (stageArt != null) stageArt.DecorateCoin(coin.transform);
     }
 
     void Hazard(Vector3 position, float size = 0.8f)
@@ -351,7 +355,21 @@ public class MidtermLevel : MonoBehaviour
             new Vector3(1.95f, 2.05f, 0.20f), locked ? magenta : cyan);
         portal.tag = "Exit";
         portal.GetComponent<Collider>().isTrigger = true;
+        if (stageArt != null)
+        {
+            stageArt.DecoratePortal(z, elevation);
+            Renderer surface = portal.GetComponent<Renderer>();
+            Material original = surface != null ? surface.sharedMaterial : null;
+            UpdatePortalArt();
+            if (original != null && surface.sharedMaterial != original) Destroy(original);
+        }
         if (locked) portal.SetActive(false);
+    }
+
+    void UpdatePortalArt()
+    {
+        if (stageArt == null || portal == null) return;
+        stageArt.SetPortalReady(portal, stage == 3 ? bossDefeated : coinCount >= coinGoal);
     }
 
     void CreateEnvironment()
@@ -436,6 +454,7 @@ public class MidtermLevel : MonoBehaviour
     public void CollectCoin()
     {
         coinCount++;
+        UpdatePortalArt();
         if (beginnerHintPending) FinishBeginnerHint();
         ShowMessage(coinCount >= coinGoal ? SkyLocalization.T("Portal unlocked!") : SkyLocalization.F("Coins collected: {0}/{1}", coinCount, coinGoal), 2.2f);
     }
@@ -482,6 +501,7 @@ public class MidtermLevel : MonoBehaviour
     {
         bossDefeated = true;
         if (portal != null) portal.SetActive(true);
+        UpdatePortalArt();
         ShowMessage(SkyLocalization.T("GUARDIAN DEFEATED! Enter the portal!"), 8f);
     }
 

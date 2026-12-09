@@ -7,7 +7,13 @@ using UnityEngine.Rendering;
 public sealed class SkyStageArt : MonoBehaviour
 {
     private int stage;
-    private Color stone, shade, trim, accent, glow, distant;
+    private Color stone, shade, trim, accent, glow, distant, sky;
+    private readonly Color portalClosed = Hex(0xB54E77);
+    private readonly Color portalOpen = Hex(0x4EEAD9);
+    private readonly Color coinGold = Hex(0xFFBC47);
+    private readonly Color coinLight = Hex(0xFFF0A0);
+    private readonly Color scarfRed = Hex(0xF34D53);
+    private readonly Color scarfShade = Hex(0xA82138);
     private readonly Dictionary<Color32, Material> materials = new Dictionary<Color32, Material>();
     private readonly List<Mesh> meshes = new List<Mesh>();
 
@@ -16,25 +22,32 @@ public sealed class SkyStageArt : MonoBehaviour
         stage = level;
         if (level == 1)
         {
-            stone = Hex(0x536B83); shade = Hex(0x26384A); trim = Hex(0x9DA8AB);
-            accent = Hex(0xBB794C); glow = Hex(0x66E5D8); distant = Hex(0x314C63);
+            stone = Hex(0x557C82); shade = Hex(0x263E50); trim = Hex(0xB5C3B8);
+            accent = Hex(0xC38952); glow = Hex(0x77F0DD); distant = Hex(0x385B69);
+            sky = Hex(0x355D79);
         }
         else if (level == 2)
         {
-            stone = Hex(0x52679E); shade = Hex(0x2B315E); trim = Hex(0x858DC1);
-            accent = Hex(0x8C71BD); glow = Hex(0x63E9FF); distant = Hex(0x37466F);
+            stone = Hex(0x6260A5); shade = Hex(0x302D58); trim = Hex(0xA6A5DE);
+            accent = Hex(0xB58CE8); glow = Hex(0x65E8FF); distant = Hex(0x4A497D);
+            sky = Hex(0x45416F);
         }
         else
         {
-            stone = Hex(0x4A3B57); shade = Hex(0x251F36); trim = Hex(0x89738B);
-            accent = Hex(0xA64D72); glow = Hex(0xF77EA9); distant = Hex(0x37233F);
+            stone = Hex(0x57405C); shade = Hex(0x291C36); trim = Hex(0xAE879D);
+            accent = Hex(0xC45B82); glow = Hex(0xFF8DAF); distant = Hex(0x49304E);
+            sky = Hex(0x2C203E);
         }
 
         Camera cam = Camera.main;
-        if (cam != null)
-            cam.backgroundColor = level == 1 ? Hex(0x34566E)
-                : level == 2 ? Hex(0x353E6A) : Hex(0x25162E);
+        if (cam != null) cam.backgroundColor = sky;
         RenderSettings.ambientLight = Hex(0xA7B3CC);
+        // Scene-local distance fog blends distant scenery into the sky.
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogColor = sky;
+        RenderSettings.fogStartDistance = 24f;
+        RenderSettings.fogEndDistance = 75f;
 
         Batch backdrop = new Batch();
         // Side scenery frames the route; every object is outside the playable corridor.
@@ -84,14 +97,24 @@ public sealed class SkyStageArt : MonoBehaviour
             Pillar(backdrop, new Vector3(5.5f, -1f, 20f), 6f);
             backdrop.Box(new Vector3(0f, 4.9f, 20f), new Vector3(11.8f, .65f, 1f), shade);
         }
-        Draw(backdrop, transform, "Distant islands");
+        // A few low-poly cloud banks below the route, batched by color.
+        // No particles, transparent overdraw, lights or colliders are added.
+        Color cloud = Color.Lerp(sky, Hex(0xB6CCEA), stage == 3 ? .15f : .33f);
+        for (int i = 0; i < 7; i++)
+        {
+            float side = i % 2 == 0 ? -1f : 1f;
+            Vector3 p = new Vector3(side * (9.5f + i % 3 * 2f), -6.8f - i % 2, -15f + i * 7f);
+            backdrop.Prism(p, new Vector3(5.6f, 1.1f, 3.5f), 8, .64f, .70f, cloud, i * 23f);
+            backdrop.Prism(p + new Vector3(side * 2f, -.12f, .35f), new Vector3(3.5f, .8f, 2.6f), 7, .58f, .70f, cloud, i * 13f);
+        }
+        Draw(backdrop, transform, "Distant islands and cloud banks");
     }
 
     // Platform body is kept; this changes its visible surface palette.
     public Color Surface(Color previous, bool moving)
     {
-        if (moving) return Color.Lerp(stone, glow, .43f);
-        return Color.Lerp(stone, previous, .15f);
+        if (moving) return Color.Lerp(stone, glow, .38f);
+        return Color.Lerp(stone, previous, .10f);
     }
 
     public Color EdgeColor { get { return glow; } }
@@ -139,6 +162,20 @@ public sealed class SkyStageArt : MonoBehaviour
                     new Vector3(.36f, .016f, .06f), accent);
             }
         }
+        // Thin floor inlays indicate the route. Keep the actual walking surface clear.
+        if (stage != 3 || width < 10f)
+        {
+            float front = length * .31f;
+            float bar = .44f;
+            b.Box(new Vector3(-.14f, .112f, front), new Vector3(.08f, .012f, bar), glow, 40f);
+            b.Box(new Vector3(.14f, .112f, front), new Vector3(.08f, .012f, bar), glow, -40f);
+        }
+        if (stage == 1)
+        {
+            // Temple stone bands, outside the walkable top.
+            for (int side = -1; side <= 1; side += 2)
+                b.Box(new Vector3(0, -.72f, side * length * .503f), new Vector3(width * .56f, .17f, .07f), accent);
+        }
         if (moving)
         {
             // Arrow inlays distinguish the moving platform without changing its motion.
@@ -161,6 +198,77 @@ public sealed class SkyStageArt : MonoBehaviour
             b.Box(new Vector3(0, .12f, 0), new Vector3(.08f, .01f, 1.45f), glow, -45f);
         }
         Draw(b, root.transform, "Combined platform details");
+    }
+
+    // Draw purely visual accessories in world-meter coordinates; parent with
+    // worldPositionStays so the original nonuniform scales remain unchanged.
+    public void DecorateCoin(Transform coin)
+    {
+        var root = new GameObject("Coin gold relief");
+        root.transform.position = coin.position;
+        root.transform.rotation = Quaternion.identity;
+        root.transform.SetParent(coin, true);
+        Batch b = new Batch();
+        // The original disc is in the XY plane (radius .23m, half thickness .065m).
+        b.RingXY(Vector3.zero, .245f, .177f, .072f, 16, coinGold);
+        b.RingXY(Vector3.zero, .166f, .139f, .080f, 12, coinLight);
+        for (int face = -1; face <= 1; face += 2)
+            b.Box(new Vector3(0, 0, face * .079f), new Vector3(.095f, .16f, .018f), coinLight);
+        Draw(b, root.transform, "Coin relief");
+    }
+
+    public void DecoratePortal(float z, float elevation)
+    {
+        Batch b = new Batch();
+        Vector3 p = new Vector3(0, elevation, z);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float x = side * 1.15f;
+            b.Box(p + new Vector3(x, .24f, 0), new Vector3(.55f, .34f, .60f), shade);
+            b.Box(p + new Vector3(x, 1.25f, -.255f), new Vector3(.10f, 1.55f, .045f), glow);
+            b.Box(p + new Vector3(x, 2.18f, 0), new Vector3(.48f, .15f, .56f), trim);
+        }
+        b.Box(p + new Vector3(0, 2.66f, 0), new Vector3(2.85f, .12f, .54f), shade);
+        b.Prism(p + new Vector3(0, 2.91f, 0), new Vector3(.36f, .39f, .36f), 4, .12f, 1f, glow, 45f);
+        Draw(b, transform, "Portal frame details");
+    }
+
+    public void SetPortalReady(GameObject portal, bool ready)
+    {
+        if (portal == null) return;
+        var surface = portal.GetComponent<Renderer>();
+        if (surface != null) surface.sharedMaterial = MaterialFor((Color32)(ready ? portalOpen : portalClosed));
+    }
+
+    public void DecorateNinja(Transform model)
+    {
+        // Preserve the imported skinned mesh, avatar, animation and collider.
+        Animator animator = model.GetComponent<Animator>();
+        Transform neck = null;
+        if (animator != null && animator.avatar != null && animator.avatar.isValid && animator.isHuman)
+            neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+        Vector3 p;
+        if (neck != null) p = neck.position;
+        else
+        {
+            Renderer[] renderers = model.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) return;
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            if (bounds.size.y < .2f || bounds.size.y > 5f) return;
+            p = bounds.center + Vector3.up * bounds.extents.y * .65f;
+        }
+        var root = new GameObject("Ninja red scarf");
+        root.transform.position = p;
+        root.transform.rotation = model.rotation;
+        root.transform.SetParent(neck != null ? neck : model, true);
+        Batch b = new Batch();
+        b.Prism(new Vector3(0, -.035f, 0), new Vector3(.30f, .13f, .30f), 10, 1f, .9f, scarfRed);
+        b.Prism(new Vector3(.09f, -.055f, -.16f), new Vector3(.17f, .15f, .15f), 6, .8f, 1f, scarfShade);
+        // Two short fabric tails behind the neck, double-sided and collider-free.
+        b.Ribbon(new Vector3(.04f, -.02f, -.19f), new Vector3(.19f, -.07f, -.38f), new Vector3(.32f, -.17f, -.62f), .13f, scarfRed);
+        b.Ribbon(new Vector3(.01f, -.07f, -.16f), new Vector3(-.10f, -.15f, -.32f), new Vector3(-.17f, -.28f, -.48f), .105f, scarfShade);
+        Draw(b, root.transform, "Scarf fabric");
     }
 
     void Gate(Batch b, Vector3 p, float width, float height)
@@ -244,11 +352,12 @@ public sealed class SkyStageArt : MonoBehaviour
         if (shader == null) shader = Shader.Find("Sprites/Default");
         material = new Material(shader) { name = "Sky Art shared color", color = key };
         if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .12f);
-        // Only the shared accent material emits light; no new realtime lights.
-        if (key.Equals((Color32)glow) && material.HasProperty("_EmissionColor"))
+        // Selected shared materials emit visually; no new realtime lights.
+        if ((key.Equals((Color32)glow) || key.Equals((Color32)portalOpen) || key.Equals((Color32)coinLight)) && material.HasProperty("_EmissionColor"))
         {
             material.EnableKeyword("_EMISSION");
-            material.SetColor("_EmissionColor", glow * 1.3f);
+            Color emission = key;
+            material.SetColor("_EmissionColor", emission * (key.Equals((Color32)portalOpen) ? 1.4f : .85f));
         }
         materials.Add(key, material);
         return material;
@@ -288,6 +397,39 @@ public sealed class SkyStageArt : MonoBehaviour
         public void Box(Vector3 center, Vector3 size, Color color, float yaw = 0f)
         {
             Prism(center, size, 4, 1f, 1f, color, yaw);
+        }
+
+        Geometry For(Color color)
+        {
+            Color32 key = color;
+            Geometry g;
+            if (!parts.TryGetValue(key, out g)) { g = new Geometry(); parts.Add(key, g); }
+            return g;
+        }
+
+        public void RingXY(Vector3 p, float outer, float inner, float depth, int sides, Color color)
+        {
+            Geometry g = For(color);
+            for (int face = -1; face <= 1; face += 2)
+            for (int i = 0; i < sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides, b = (i + 1) * Mathf.PI * 2f / sides;
+                Vector3 u = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0), v = new Vector3(Mathf.Cos(b), Mathf.Sin(b), 0);
+                Vector3 o = p + Vector3.forward * depth * face;
+                if (face > 0) g.Quad(o + u * inner, o + u * outer, o + v * outer, o + v * inner);
+                else g.Quad(o + v * inner, o + v * outer, o + u * outer, o + u * inner);
+            }
+        }
+
+        public void Ribbon(Vector3 a, Vector3 b, Vector3 c, float width, Color color)
+        {
+            Geometry g = For(color);
+            Vector3 x = Vector3.right * width * .5f;
+            Vector3 tip = x * .32f;
+            g.Quad(a-x, a+x, b+x, b-x);
+            g.Quad(b-x, b+x, a+x, a-x);
+            g.Quad(b-x, b+x, c+tip, c-tip);
+            g.Quad(c-tip, c+tip, b+x, b-x);
         }
 
         public void Prism(Vector3 center, Vector3 size, int sides, float top,
