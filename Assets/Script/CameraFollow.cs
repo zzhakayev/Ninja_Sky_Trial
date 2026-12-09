@@ -10,6 +10,9 @@ public class CameraFollow : MonoBehaviour
 
     private Vector3 offset;
     private Camera cam;
+    private Vector3 smoothedFocus, followVelocity;
+    private bool focusInitialized;
+    private const float SmoothTime = .105f;
 
     void Awake()
     {
@@ -21,6 +24,8 @@ public class CameraFollow : MonoBehaviour
         if (target != null)
         {
             offset = transform.position - target.position;
+            smoothedFocus = target.position;
+            focusInitialized = true;
         }
     }
 
@@ -43,6 +48,16 @@ public class CameraFollow : MonoBehaviour
         float zoom = 1f + Mathf.Max(0f, ratio - 1f)
             * portraitZoomStrength;
 
-        transform.position = focus + offset * zoom + JuicePass.CameraOffset(transform);
+        // Snap on respawn/large teleports, but smooth regular movement.
+        if (!focusInitialized || (smoothedFocus - focus).sqrMagnitude > 25f)
+        {
+            smoothedFocus = focus;
+            followVelocity = Vector3.zero;
+            focusInitialized = true;
+        }
+        else if (Time.deltaTime > 0f)
+            smoothedFocus = Vector3.SmoothDamp(smoothedFocus, focus, ref followVelocity,
+                SmoothTime, Mathf.Infinity, Time.deltaTime);
+        transform.position = smoothedFocus + offset * zoom + JuicePass.CameraOffset(transform);
     }
 }

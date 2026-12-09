@@ -18,6 +18,21 @@ public sealed class SkyGameplayHUD : MonoBehaviour
     private int stage, lastHP = -1, lastMax = -1, lastCoins = -1, lastGoal = -1, lastBoss = -1, lastBossMax = -1;
     private bool lastDefeated;
     private string lastHint;
+    private static Sprite roundedSprite;
+
+    static void Round(Image image)
+    {
+        if (roundedSprite == null)
+        {
+            var texture = Resources.Load<Texture2D>("NinjaReleaseMenu/RoundedPanel");
+            if (texture != null)
+                roundedSprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                    new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(20, 20, 20, 20));
+        }
+        if (roundedSprite == null) return;
+        image.sprite = roundedSprite;
+        image.type = Image.Type.Sliced;
+    }
 
     public void Build(int level)
     {
@@ -37,24 +52,30 @@ public sealed class SkyGameplayHUD : MonoBehaviour
         sr.offsetMin = sr.offsetMax = Vector2.zero;
         Vector2 tl = new Vector2(0, 1);
         var panel = Block(sr, "Mission", tl, tl, new Vector2(18, -18), new Vector2(480, 142), Navy);
-        Block(panel.rectTransform, "Accent", tl, tl, Vector2.zero, new Vector2(5, 142), Cyan);
+        Round(panel);
+        Block(panel.rectTransform, "Accent", tl, tl, new Vector2(8, -12), new Vector2(5, 118), Cyan);
         string title = level == 1 ? "FORGOTTEN TEMPLE" : level == 2 ? "SKY ISLANDS" : "SHADOW FORTRESS";
-        Label(panel.rectTransform, "Stage", SkyLocalization.F("LEVEL 0{0} / {1}", level, SkyLocalization.T(title)), new Vector2(18, -8), new Vector2(450, 33), 24, Cyan);
-        hpLabel = Label(panel.rectTransform, "Health", "", new Vector2(18, -46), new Vector2(136, 35), 26, White);
+        Label(panel.rectTransform, "Stage", SkyLocalization.F("LEVEL 0{0} / {1}", level, SkyLocalization.T(title)), new Vector2(18, -8), new Vector2(450, 33), 26, Cyan);
+        hpLabel = Label(panel.rectTransform, "Health", "", new Vector2(18, -46), new Vector2(136, 35), 29, White);
         healthSegments = new Image[3];
         for (int i = 0; i < healthSegments.Length; i++)
-            healthSegments[i] = Block(panel.rectTransform, "Life " + (i + 1), tl, tl, new Vector2(158 + i * 49, -52), new Vector2(42, 23), Pink);
-        goalLabel = Label(panel.rectTransform, "Objective", "", new Vector2(18, -89), new Vector2(444, 42), 27, Gold);
+        {
+            healthSegments[i] = Block(panel.rectTransform, "Life " + (i + 1), tl, tl, new Vector2(158 + i * 55, -52), new Vector2(48, 26), Pink);
+            Round(healthSegments[i]);
+        }
+        goalLabel = Label(panel.rectTransform, "Objective", "", new Vector2(18, -89), new Vector2(444, 42), 31, Gold);
 
         if (stage == 3)
         {
             var b = Block(sr, "Guardian Status", tl, tl, new Vector2(18, -174), new Vector2(480, 91), Navy);
+            Round(b);
             bossPanel = b.gameObject;
             bossLabel = Label(b.rectTransform, "Guardian", "GUARDIAN", new Vector2(16, -7), new Vector2(448, 42), 27, White);
-            var track = Block(b.rectTransform, "Boss HP Track", tl, tl, new Vector2(16, -57), new Vector2(448, 17), Muted);
-            bossFill = Block(track.rectTransform, "Boss HP Fill", tl, tl, Vector2.zero, new Vector2(448, 17), Pink);
+            var track = Block(b.rectTransform, "Boss HP Track", tl, tl, new Vector2(16, -57), new Vector2(448, 21), Muted);
+            bossFill = Block(track.rectTransform, "Boss HP Fill", tl, tl, Vector2.zero, new Vector2(448, 21), Pink);
         }
         var hint = Block(sr, "Mission Hint", new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 198), new Vector2(650, 84), Navy);
+        Round(hint);
         hintPanel = hint.gameObject;
         hintLabel = Label(hint.rectTransform, "Hint", "", new Vector2(14, -4), new Vector2(622, 76), 27, White);
         hintLabel.alignment = TextAlignmentOptions.Center;
@@ -83,7 +104,7 @@ public sealed class SkyGameplayHUD : MonoBehaviour
             lastBoss = guardianHP; lastBossMax = guardianMax;
             bossLabel.text = defeated ? SkyLocalization.T("GUARDIAN DEFEATED") : SkyLocalization.F("GUARDIAN {0} / {1}", guardianHP, guardianMax);
             float fraction = guardianMax > 0 ? Mathf.Clamp01((float)guardianHP / guardianMax) : 0f;
-            bossFill.rectTransform.sizeDelta = new Vector2(448 * fraction, 17);
+            bossFill.rectTransform.sizeDelta = new Vector2(448 * fraction, 21);
             bossFill.color = defeated ? Cyan : Pink;
         }
         lastDefeated = defeated;
@@ -154,9 +175,9 @@ public sealed class SkyGameplayHUD : MonoBehaviour
                     rt.offsetMax = new Vector2(-10f, -10f);
                     text.margin = Vector4.zero;
                     text.alignment = TextAlignmentOptions.Center;
-                    SkyLocalization.Style(text, 36f);
-                    text.fontSizeMin = 14f;
-                    text.fontSizeMax = 36f;
+                    SkyLocalization.Style(text, 40f);
+                    text.fontSizeMin = 18f;
+                    text.fontSizeMax = 40f;
                     text.textWrappingMode = TextWrappingModes.NoWrap;
                     text.overflowMode = TextOverflowModes.Truncate;
                     text.text = SkyLocalization.T(text.name == "JumpText" ? "JUMP" : "FIRE");

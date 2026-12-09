@@ -108,7 +108,7 @@ public class Health : MonoBehaviour
         blinking.Clear();
         foreach (Renderer r in GetComponentsInChildren<Renderer>())
         {
-            if (r.enabled) blinking.Add(r);
+            if (r.enabled && r.gameObject.name != "Player Visibility Ring") blinking.Add(r);
         }
         for (int i = 0; i < 8; i++)
         {

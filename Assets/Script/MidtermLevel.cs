@@ -223,7 +223,7 @@ public class MidtermLevel : MonoBehaviour
         Movement movement = GetComponent<Movement>();
         if (movement != null) movement.ConnectAnimator(animator, model.transform);
         if (original != null) original.enabled = false;
-        Color[] fabric = { new Color(0.27f, 0.32f, 0.46f), new Color(0.32f, 0.53f, 0.72f), new Color(0.45f, 0.34f, 0.69f), cyan };
+        Color[] fabric = { new Color(0.40f, 0.48f, 0.62f), new Color(0.42f, 0.66f, 0.84f), new Color(0.56f, 0.43f, 0.78f), cyan };
         foreach (Renderer part in model.GetComponentsInChildren<Renderer>())
         {
             Material[] originals = part.sharedMaterials;
