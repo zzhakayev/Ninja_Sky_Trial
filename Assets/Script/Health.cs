@@ -32,6 +32,7 @@ public class Health : MonoBehaviour
     {
         if (invincible || CurrentHP <= 0 || JuicePass.Transitioning || (level != null && level.ExitPending)) return;
         CurrentHP = Mathf.Max(0, CurrentHP - damage);
+        if (damage > 0) SkyHaptics.Pulse();
         GameAudio.Play("Hit", 0.85f);
         JuicePass.Burst(JuicePass.Event.Hurt, transform.position + Vector3.up * .25f);
         if (CurrentHP <= 0)

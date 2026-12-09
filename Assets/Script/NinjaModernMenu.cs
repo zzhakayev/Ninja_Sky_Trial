@@ -30,7 +30,7 @@ public class NinjaModernMenu : MonoBehaviour
     private GameObject levelSelectPanel;
     private GameObject resetConfirmOverlay;
     private TextMeshProUGUI continueButtonText;
-    private TextMeshProUGUI vibrationButtonText;
+    private TextMeshProUGUI vibrationButtonText, fxButtonText;
     private TextMeshProUGUI resetWarningText;
     private readonly Button[] levelButtons = new Button[3];
     private readonly TextMeshProUGUI[] levelButtonLabels = new TextMeshProUGUI[3];
@@ -151,7 +151,23 @@ public class NinjaModernMenu : MonoBehaviour
     private void BuildHelp(Transform parent)
     {
         PageTitle(parent, "HOW TO PLAY", "CONTROLS AND OBJECTIVES");
-        float top = portrait ? 220 : 119;
+        if (portrait)
+        {
+            string[] titles = { "MOVE", "JUMP", "FIRE", "LEVELS", "HEALTH", "BOSS" };
+            string[] instructions = { "Drag the joystick to move.", "Tap JUMP to cross gaps.", "Aim by moving, then tap FIRE.", "Collect coins and reach the portal.", "Avoid hazards. Crystals restore HP.", "Dodge attacks and defeat the Guardian." };
+            for (int i = 0; i < titles.Length; i++)
+            {
+                var row = Image(parent, "Guide " + titles[i], new Color32(23, 38, 63, 255), new Vector2(0, 184 - i * 99), new Vector2(590, 91));
+                Round(row);
+                DrawGuideIcon(row, i);
+                Label(row, titles[i], new Vector2(43, 20), new Vector2(460, 30), 27, Highlight, FontStyles.Bold, TextAlignmentOptions.Left);
+                var detail = Label(row, instructions[i], new Vector2(43, -15), new Vector2(460, 42), 25, LightText, FontStyles.Normal, TextAlignmentOptions.Left);
+                detail.textWrappingMode = TextWrappingModes.Normal;
+            }
+            MenuButton(parent, "BACK TO MENU", new Vector2(0, -417), new Vector2(590, 80), Highlight, BackgroundColor, () => Show(homePanel));
+            return;
+        }
+        float top = 119;
         float spacing = portrait ? 93 : 60;
         HelpLine(parent, top, "MOVE", "WASD / ARROW KEYS  OR  ON-SCREEN JOYSTICK");
         HelpLine(parent, top - spacing, "JUMP", "SPACE OR JUMP BUTTON");
@@ -162,15 +178,62 @@ public class NinjaModernMenu : MonoBehaviour
         MenuButton(parent, "BACK TO MENU", new Vector2(0, portrait ? -390 : -267), new Vector2(portrait ? 480 : 390, portrait ? 79 : 58), Highlight, BackgroundColor, () => Show(homePanel));
     }
 
+    private void DrawGuideIcon(Transform parent, int index)
+    {
+        var plate = Image(parent, "Control illustration", new Color32(12, 23, 43, 255), new Vector2(-244, 0), new Vector2(78, 78));
+        Round(plate);
+        void Shape(string name, Color color, float x, float y, float w, float h, float rotation = 0f, bool rounded = false)
+        {
+            var r = Image(plate, name, color, new Vector2(x, y), new Vector2(w, h));
+            if (rounded) Round(r);
+            r.localRotation = Quaternion.Euler(0, 0, rotation);
+        }
+        Color cyan = Highlight;
+        Color purple = new Color32(168, 109, 240, 255);
+        switch (index)
+        {
+            case 0: // joystick
+                Shape("Base", new Color32(43, 75, 105, 255), 0, 0, 62, 62, 0, true);
+                Shape("Stick", cyan, -7, 5, 31, 31, 0, true);
+                break;
+            case 1: // upward arrow
+                Shape("Jump button", new Color32(13, 107, 137, 255), 0, 0, 65, 65, 0, true);
+                Shape("Arrow stem", LightText, 0, -5, 7, 29);
+                Shape("Arrow left", LightText, -9, 9, 7, 25, -45);
+                Shape("Arrow right", LightText, 9, 9, 7, 25, 45);
+                break;
+            case 2: // fire control
+                Shape("Fire button", new Color32(109, 44, 139, 255), 0, 0, 65, 65, 0, true);
+                Shape("Projectile", LightText, 8, 5, 21, 21, 0, true);
+                Shape("Trail", purple, -11, -8, 27, 7, 36, true);
+                break;
+            case 3: // coin and portal
+                Shape("Portal left", cyan, -21, 0, 7, 52);
+                Shape("Portal right", cyan, 21, 0, 7, 52);
+                Shape("Portal top", Orange, 0, 25, 49, 8);
+                Shape("Coin", Orange, 0, -4, 24, 24, 0, true);
+                break;
+            case 4: // health crystal
+                Shape("Crystal", new Color32(255, 113, 166, 255), 0, 0, 36, 36, 45);
+                Shape("Health + horizontal", LightText, 0, 0, 24, 7);
+                Shape("Health + vertical", LightText, 0, 0, 7, 24);
+                break;
+            case 5: // guardian emblem
+                Shape("Guardian head", new Color32(66, 86, 135, 255), 0, 3, 54, 42, 0, true);
+                Shape("Visor", cyan, 0, 9, 40, 10, 0, true);
+                Shape("Core", new Color32(255, 113, 166, 255), 0, -16, 17, 17, 0, true);
+                break;
+        }
+    }
+
     private void BuildSettings(Transform parent)
     {
         if (portrait)
         {
-            Label(parent, "SETTINGS", new Vector2(0, 407), new Vector2(620, 76), 52, Highlight, FontStyles.Bold, TextAlignmentOptions.Center);
-            Label(parent, "PLAYER, AUDIO AND PROGRESS", new Vector2(0, 350), new Vector2(620, 36), 20, SoftText, FontStyles.Normal, TextAlignmentOptions.Center);
-            Image(parent, "Title rule", Highlight, new Vector2(0, 323), new Vector2(470, 2));
+            BuildPortraitSettings(parent);
+            return;
         }
-        else PageTitle(parent, "SETTINGS", "PLAYER, AUDIO AND PROGRESS");
+        PageTitle(parent, "SETTINGS", "PLAYER, AUDIO AND PROGRESS");
         string[] languages = { "EN", "RU", "KK" };
         for (int i = 0; i < languages.Length; i++)
         {
@@ -190,8 +253,9 @@ public class NinjaModernMenu : MonoBehaviour
         Label(parent, "SFX VOLUME", new Vector2(lx, portrait ? -48 : -101), new Vector2(width, 32), 22, SoftText, FontStyles.Bold, TextAlignmentOptions.Center);
         sfxSlider = CreateSlider(parent, new Vector2(lx, portrait ? -89 : -138), new Vector2(width - 55, 38), true);
         sfxText = Label(parent, "", new Vector2(lx, portrait ? -123 : -170), new Vector2(width, 28), 18, Highlight, FontStyles.Bold, TextAlignmentOptions.Center);
-        MenuButton(parent, "", new Vector2(rx, portrait ? -180 : 65), new Vector2(width, portrait ? 54 : 52), ButtonColor, LightText, ToggleMusic, out musicButtonText);
-        MenuButton(parent, "", new Vector2(rx, portrait ? -240 : -7), new Vector2(width, portrait ? 54 : 52), ButtonColor, LightText, ToggleVibration, out vibrationButtonText);
+        MenuButton(parent, "", new Vector2(rx - 82, 65), new Vector2(156, 52), ButtonColor, LightText, ToggleMusic, out musicButtonText);
+        MenuButton(parent, "", new Vector2(rx + 82, 65), new Vector2(156, 52), ButtonColor, LightText, ToggleVibration, out vibrationButtonText);
+        MenuButton(parent, "", new Vector2(rx, -7), new Vector2(width, 52), ButtonColor, LightText, ToggleEffects, out fxButtonText);
         MenuButton(parent, "RESET PROGRESS", new Vector2(rx, portrait ? -310 : -79), new Vector2(width, portrait ? 62 : 52), new Color32(110, 38, 52, 255), LightText, AskReset);
         MenuButton(parent, "BACK TO MENU", new Vector2(0, portrait ? -444 : -252), new Vector2(portrait ? 480 : 390, portrait ? 70 : 48), Highlight, BackgroundColor, () => Show(homePanel));
 
@@ -203,6 +267,43 @@ public class NinjaModernMenu : MonoBehaviour
         RefreshVolume();
         RefreshMusic();
         RefreshVibration();
+        RefreshEffects();
+    }
+
+    private void BuildPortraitSettings(Transform parent)
+    {
+        Label(parent, "SETTINGS", new Vector2(0, 433), new Vector2(590, 70), 52, Highlight, FontStyles.Bold, TextAlignmentOptions.Center);
+        Label(parent, "PLAYER, AUDIO AND PROGRESS", new Vector2(0, 380), new Vector2(590, 37), 22, SoftText, FontStyles.Normal, TextAlignmentOptions.Center);
+        Image(parent, "Title rule", Highlight, new Vector2(0, 350), new Vector2(550, 2));
+        Label(parent, "LANGUAGE", new Vector2(0, 326), new Vector2(550, 32), 23, SoftText, FontStyles.Bold, TextAlignmentOptions.Left);
+        string[] languages = { "EN", "RU", "KK" };
+        for (int i = 0; i < languages.Length; i++)
+        {
+            int choice = i;
+            bool selected = SkyLocalization.Language == choice;
+            MenuButton(parent, languages[i], new Vector2((i - 1) * 188, 282), new Vector2(176, 56), selected ? Highlight : ButtonColor, selected ? BackgroundColor : LightText, () => ChangeLanguage(choice));
+        }
+        Label(parent, "PLAYER NAME", new Vector2(0, 234), new Vector2(550, 30), 23, SoftText, FontStyles.Bold, TextAlignmentOptions.Left);
+        CreateNameInput(parent, new Vector2(0, 190), new Vector2(552, 58));
+        Label(parent, "MUSIC VOLUME", new Vector2(-49, 137), new Vector2(452, 32), 25, LightText, FontStyles.Bold, TextAlignmentOptions.Left);
+        volumeText = Label(parent, "", new Vector2(232, 137), new Vector2(86, 32), 24, Highlight, FontStyles.Bold, TextAlignmentOptions.Right);
+        volumeSlider = CreateSlider(parent, new Vector2(0, 96), new Vector2(530, 42), false);
+        Label(parent, "SFX VOLUME", new Vector2(-49, 48), new Vector2(452, 32), 25, LightText, FontStyles.Bold, TextAlignmentOptions.Left);
+        sfxText = Label(parent, "", new Vector2(232, 48), new Vector2(86, 32), 24, Highlight, FontStyles.Bold, TextAlignmentOptions.Right);
+        sfxSlider = CreateSlider(parent, new Vector2(0, 8), new Vector2(530, 42), true);
+        MenuButton(parent, "", new Vector2(-141, -60), new Vector2(270, 62), ButtonColor, LightText, ToggleMusic, out musicButtonText);
+        MenuButton(parent, "", new Vector2(141, -60), new Vector2(270, 62), ButtonColor, LightText, ToggleVibration, out vibrationButtonText);
+        MenuButton(parent, "", new Vector2(0, -132), new Vector2(552, 62), ButtonColor, LightText, ToggleEffects, out fxButtonText);
+        MenuButton(parent, "PRIVACY POLICY", new Vector2(0, -204), new Vector2(552, 62), ButtonColor, LightText, SkyAds.OpenPrivacyPolicy);
+        MenuButton(parent, "PRIVACY OPTIONS", new Vector2(0, -276), new Vector2(552, 62), ButtonColor, LightText, SkyAds.OpenPrivacyOptions, out var privacyLabel);
+        privacyOptionsButton = privacyLabel.GetComponentInParent<Button>();
+        privacyOptionsButton.interactable = SkyAds.PrivacyRequired;
+        MenuButton(parent, "RESET PROGRESS", new Vector2(0, -348), new Vector2(552, 62), new Color32(110, 38, 52, 255), LightText, AskReset);
+        MenuButton(parent, "BACK TO MENU", new Vector2(0, -428), new Vector2(552, 72), Highlight, BackgroundColor, () => Show(homePanel));
+        RefreshVolume();
+        RefreshMusic();
+        RefreshVibration();
+        RefreshEffects();
     }
 
     // All three level buttons are created from the same UI helper.
@@ -406,6 +507,7 @@ public class NinjaModernMenu : MonoBehaviour
         SaveManager manager = SaveManager.Instance;
         if (manager == null || manager.Data == null) return;
         manager.SetVibration(!manager.Data.vibrationEnabled);
+        if (manager.Data.vibrationEnabled) SkyHaptics.Pulse();
         RefreshVibration();
     }
 
@@ -414,7 +516,7 @@ public class NinjaModernMenu : MonoBehaviour
         if (vibrationButtonText == null) return;
         SaveManager manager = SaveManager.Instance;
         bool vibration = manager == null || manager.Data == null || manager.Data.vibrationEnabled;
-        vibrationButtonText.text = SkyLocalization.T(vibration ? "VIBRATION: ON" : "VIBRATION: OFF");
+        PaintToggle(vibrationButtonText, vibration, "VIBRATION: ON", "VIBRATION: OFF");
     }
 
     private float cardTextWidth()
@@ -424,7 +526,7 @@ public class NinjaModernMenu : MonoBehaviour
 
     private void PageTitle(Transform parent, string title, string caption)
     {
-        Label(parent, title, new Vector2(0, portrait ? 350 : 231), new Vector2(cardTextWidth(), 92), portrait ? 57 : 46, Highlight, FontStyles.Bold, TextAlignmentOptions.Center);
+        Label(parent, title, new Vector2(0, portrait ? 350 : 231), new Vector2(portrait ? 570 : cardTextWidth(), 92), portrait ? (title == "HOW TO PLAY" ? 50 : 57) : 46, Highlight, FontStyles.Bold, TextAlignmentOptions.Center);
         Label(parent, caption, new Vector2(0, portrait ? 287 : 183), new Vector2(cardTextWidth(), 42), portrait ? 20 : 17, SoftText, FontStyles.Normal, TextAlignmentOptions.Center);
         Image(parent, "Title rule", new Color32(57, 92, 126, 255), new Vector2(0, portrait ? 248 : 153), new Vector2(portrait ? 470 : 580, 2));
     }
@@ -439,6 +541,7 @@ public class NinjaModernMenu : MonoBehaviour
     private void CreateNameInput(Transform parent, Vector2 position, Vector2 size)
     {
         RectTransform holder = Image(parent, "Player name input", ButtonColor, position, size);
+        Round(holder);
         TMP_InputField input = holder.gameObject.AddComponent<TMP_InputField>();
         holder.GetComponent<Image>().raycastTarget = true;
         input.targetGraphic = holder.GetComponent<Image>();
@@ -468,13 +571,23 @@ public class NinjaModernMenu : MonoBehaviour
         sliderObject.transform.SetParent(parent, false);
         RectTransform sliderRT = sliderObject.GetComponent<RectTransform>();
         Place(sliderRT, position, size);
-        RectTransform track = Image(sliderRT, "Track", ButtonColor, Vector2.zero, new Vector2(size.x, 11));
-        RectTransform fill = Image(sliderRT, "Fill", Highlight, Vector2.zero, new Vector2(size.x, 11));
-        fill.anchorMin = new Vector2(0, 0.5f);
-        fill.anchorMax = new Vector2(1, 0.5f);
-        fill.offsetMin = Vector2.zero;
-        fill.offsetMax = Vector2.zero;
-        RectTransform handle = Image(sliderRT, "Handle", LightText, Vector2.zero, new Vector2(31, 31));
+        var touch = sliderObject.AddComponent<Image>();
+        touch.color = Color.clear;
+        touch.raycastTarget = true;
+        // Keep the visual track thin while preserving the full slider touch area.
+        // Slider drives the child anchors; separate containers prevent vertical stretching.
+        float travel = Mathf.Max(1f, size.x - 38f);
+        RectTransform track = Image(sliderRT, "Track", ButtonColor, Vector2.zero, new Vector2(travel, 14));
+        RectTransform fillArea = Group(sliderRT, "Fill area").GetComponent<RectTransform>();
+        Place(fillArea, Vector2.zero, new Vector2(travel, 14));
+        RectTransform fill = Image(fillArea, "Fill", Highlight, Vector2.zero, Vector2.zero);
+        fill.anchorMin = Vector2.zero;
+        fill.anchorMax = Vector2.one;
+        fill.offsetMin = fill.offsetMax = Vector2.zero;
+        RectTransform handleArea = Group(sliderRT, "Handle area").GetComponent<RectTransform>();
+        Place(handleArea, Vector2.zero, new Vector2(travel, 0));
+        RectTransform handle = Image(handleArea, "Handle", LightText, Vector2.zero, new Vector2(34, 34));
+        Round(handle);
         Slider slider = sliderObject.GetComponent<Slider>();
         slider.fillRect = fill;
         slider.handleRect = handle;
@@ -502,14 +615,34 @@ public class NinjaModernMenu : MonoBehaviour
     private void ToggleMusic()
     {
         var manager = SaveManager.Instance;
-        if (manager != null) manager.SetMusicEnabled(!manager.Data.musicEnabled);
+        if (manager != null && manager.Data != null) manager.SetMusicEnabled(!manager.Data.musicEnabled);
         RefreshMusic();
     }
 
     private void RefreshMusic()
     {
-        bool enabled = SaveManager.Instance == null || SaveManager.Instance.Data.musicEnabled;
-        if (musicButtonText != null) musicButtonText.text = SkyLocalization.T(enabled ? "MUSIC: ON" : "MUSIC: OFF");
+        var data = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+        PaintToggle(musicButtonText, data == null || data.musicEnabled, "MUSIC: ON", "MUSIC: OFF");
+    }
+
+    private void ToggleEffects()
+    {
+        JuicePass.SetEffectsEnabled(!JuicePass.EffectsOn);
+        RefreshEffects();
+    }
+
+    private void RefreshEffects()
+    {
+        PaintToggle(fxButtonText, JuicePass.EffectsOn, "VISUAL EFFECTS: ON", "VISUAL EFFECTS: OFF");
+    }
+
+    private void PaintToggle(TextMeshProUGUI label, bool enabled, string on, string off)
+    {
+        if (label == null) return;
+        label.text = SkyLocalization.T(enabled ? on : off);
+        label.color = enabled ? BackgroundColor : LightText;
+        var image = label.GetComponentInParent<Button>().GetComponent<Image>();
+        image.color = enabled ? Highlight : ButtonColor;
     }
 
     private void RefreshVolume()
@@ -575,7 +708,7 @@ public class NinjaModernMenu : MonoBehaviour
         SkyAds.SetHomeVisible(active == homePanel);
         if (active == homePanel) RefreshContinueButton();
         if (active == levelSelectPanel) RefreshLevelButtons();
-        if (active == settingsPanel) RefreshVibration();
+        if (active == settingsPanel) { RefreshVibration(); RefreshMusic(); RefreshEffects(); }
         FitMenu(true);
     }
 

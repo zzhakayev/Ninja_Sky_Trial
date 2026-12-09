@@ -16,6 +16,8 @@ public class MidtermLevel : MonoBehaviour
     private LevelData levelData;
     private bool bossDefeated;
     private float messageUntil;
+    private bool beginnerHintPending;
+    private const string BeginnerHintPref = "Ninja.FirstLevelHintSeen";
     private string message = "";
     private BossEnemy boss;
     private GameObject portal;
@@ -107,7 +109,8 @@ public class MidtermLevel : MonoBehaviour
             : stage == 2
                 ? SkyLocalization.F("Moving platforms ahead. Collect {0} coins!", coinGoal)
                 : SkyLocalization.T("BOSS BATTLE! Use FIRE to defeat the Guardian.");
-        ShowMessage(intro, 6f);
+        beginnerHintPending = stage == 1 && PlayerPrefs.GetInt(BeginnerHintPref, 0) == 0;
+        ShowMessage(beginnerHintPending ? SkyLocalization.T(Application.isMobilePlatform || Screen.height > Screen.width ? "Move with the joystick. Tap JUMP to cross gaps." : "WASD to move. SPACE to jump across gaps.") : intro, 6f);
     }
 
     // Wait until all Awake methods (including the runtime NavMesh setup) have run.
@@ -433,6 +436,7 @@ public class MidtermLevel : MonoBehaviour
     public void CollectCoin()
     {
         coinCount++;
+        if (beginnerHintPending) FinishBeginnerHint();
         ShowMessage(coinCount >= coinGoal ? SkyLocalization.T("Portal unlocked!") : SkyLocalization.F("Coins collected: {0}/{1}", coinCount, coinGoal), 2.2f);
     }
 
@@ -487,9 +491,21 @@ public class MidtermLevel : MonoBehaviour
         messageUntil = Time.time + duration;
     }
 
+    private void FinishBeginnerHint()
+    {
+        beginnerHintPending = false;
+        PlayerPrefs.SetInt(BeginnerHintPref, 1);
+        PlayerPrefs.Save();
+    }
+
     void Update()
     {
         if (gameplayHUD == null) return;
+        if (beginnerHintPending && !exitPending && !GameOverScreen.IsOpen && Time.timeScale > 0f && Time.time >= messageUntil && (health == null || !health.IsDead))
+        {
+            ShowMessage(SkyLocalization.F("Reach the portal. Collect {0} coins!", coinGoal), 5f);
+            FinishBeginnerHint();
+        }
         int hp = health != null ? health.CurrentHP : 3;
         int maxHP = health != null ? health.maxHP : 3;
         int guardianHP = boss != null ? boss.CurrentHP : 0;

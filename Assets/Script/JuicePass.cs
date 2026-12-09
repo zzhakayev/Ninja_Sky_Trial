@@ -12,6 +12,7 @@ public sealed class JuicePass : MonoBehaviour
 {
     public enum Event { Hit, Hurt, Pickup, Death, Jump, Landing, Win }
     public static JuicePass Instance { get; private set; }
+    private const string EffectsPref = "Ninja.VisualEffects";
     public static bool EffectsOn { get; private set; } = true;
     public static bool Transitioning { get; private set; }
     private static bool paused;
@@ -38,6 +39,17 @@ public sealed class JuicePass : MonoBehaviour
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { Instance = null; EffectsOn = true; Transitioning = false; paused = false; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void LoadEffectsPreference() { EffectsOn = PlayerPrefs.GetInt(EffectsPref, 1) != 0; }
+
+    public static void SetEffectsEnabled(bool enabled)
+    {
+        EffectsOn = enabled;
+        PlayerPrefs.SetInt(EffectsPref, enabled ? 1 : 0);
+        PlayerPrefs.Save();
+        if (Instance != null) Instance.ApplySwitch();
+    }
 
     public static void Install(Camera cam)
     {
@@ -271,7 +283,7 @@ public sealed class JuicePass : MonoBehaviour
         if (switchButton != null) switchButton.interactable = !Transitioning;
         if (!paused && !Transitioning && Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame) Toggle();
     }
-    void Toggle() { if (paused || Transitioning) return; EffectsOn = !EffectsOn; ApplySwitch(); }
+    void Toggle() { if (paused || Transitioning) return; SetEffectsEnabled(!EffectsOn); }
 
     // Touch-friendly Canvas buttons use the project's existing Input System EventSystem.
     void CreateHud()
