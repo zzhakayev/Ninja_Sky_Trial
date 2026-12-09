@@ -13,7 +13,17 @@ public class NinjaModernMenu : MonoBehaviour
     private static readonly Color ButtonColor = new Color32(39, 58, 92, 255);
     private static readonly Color Orange = new Color32(255, 180, 88, 255);
 
-    private RectTransform root;
+    private RectTransform root, safeRoot, menuCard, resetDialog;
+    private static Sprite roundedSprite;
+    private TextMeshProUGUI homeProgressText;
+    private readonly Image[] homeProgressSegments = new Image[3];
+    private readonly TextMeshProUGUI[] levelNames = new TextMeshProUGUI[3];
+    private readonly TextMeshProUGUI[] levelGoals = new TextMeshProUGUI[3];
+    private readonly Image[] levelAccents = new Image[3];
+    private readonly Color[] stageColors = { new Color32(59, 221, 219, 255), new Color32(155, 160, 255, 255), new Color32(255, 112, 169, 255) };
+    private Rect lastSafe;
+    private Vector2 lastCanvasSize;
+    private bool lastHomeVisible;
     private GameObject homePanel;
     private GameObject helpPanel;
     private GameObject settingsPanel;
@@ -61,13 +71,19 @@ public class NinjaModernMenu : MonoBehaviour
         background.anchorMax = Vector2.one;
         background.offsetMin = Vector2.zero;
         background.offsetMax = Vector2.zero;
-        Image(root, "Left glow", new Color32(25, 60, 100, 128), new Vector2(portrait ? 12 : -510, 0), new Vector2(portrait ? 35 : 140, portrait ? 800 : 700));
-        Image(root, "Right accent", new Color32(45, 113, 121, 100), new Vector2(portrait ? 335 : 545, 0), new Vector2(12, portrait ? 1150 : 700));
+        RectTransform backdrop = Art(root, "Atmosphere", "MenuHero", Vector2.zero,
+            new Vector2(portrait ? 1600 : 1920, portrait ? 1200 : 1080));
+        backdrop.GetComponent<RawImage>().color = new Color(0.38f, 0.52f, 0.70f, 0.30f);
+        safeRoot = Group(root, "Menu Safe Area").GetComponent<RectTransform>();
+        safeRoot.anchorMin = Vector2.zero; safeRoot.anchorMax = Vector2.one;
+        safeRoot.offsetMin = safeRoot.offsetMax = Vector2.zero;
 
         float cardWidth = portrait ? 650 : 785;
-        float cardHeight = portrait ? 980 : 625;
-        RectTransform card = Image(root, "Menu card", CardColor, new Vector2(0, portrait ? 32 : 0), new Vector2(cardWidth, cardHeight));
-        Image(card, "Top glow", Highlight, new Vector2(0, cardHeight / 2f - 4), new Vector2(cardWidth, 6));
+        float cardHeight = portrait ? 1000 : 625;
+        RectTransform card = Image(safeRoot, "Menu card", new Color32(14, 24, 45, 250), Vector2.zero, new Vector2(cardWidth, cardHeight));
+        menuCard = card;
+        Round(card);
+        Image(card, "Top glow", Highlight, new Vector2(0, cardHeight / 2f - 12), new Vector2(cardWidth - 40, 4));
 
         homePanel = Group(card, "Main menu");
         helpPanel = Group(card, "How to play");
@@ -78,26 +94,58 @@ public class NinjaModernMenu : MonoBehaviour
         BuildSettings(settingsPanel.transform);
         BuildLevelSelect(levelSelectPanel.transform);
         BuildResetConfirmation();
+        FitMenu(true);
     }
 
     private void BuildHome(Transform parent)
     {
-        float titleY = portrait ? 330 : 204;
-        Label(parent, "NINJA", new Vector2(0, titleY + (portrait ? 58 : 24)), new Vector2(620, 100), portrait ? 79 : 69, Highlight, FontStyles.Bold, TextAlignmentOptions.Center);
-        Label(parent, "SKY TRIAL", new Vector2(0, titleY - (portrait ? 26 : 45)), new Vector2(650, 91), portrait ? 72 : 62, LightText, FontStyles.Bold, TextAlignmentOptions.Center);
-        Label(parent, "3 LEVELS   /   PLATFORMER   /   GUARDIAN", new Vector2(0, portrait ? 182 : 100), new Vector2(650, 40), portrait ? 19 : 18, SoftText, FontStyles.Normal, TextAlignmentOptions.Center);
-        Image(parent, "Accent line", Highlight, new Vector2(0, portrait ? 135 : 72), new Vector2(150, 4));
+        homeProgressText = null;
+        for (int i = 0; i < homeProgressSegments.Length; i++) homeProgressSegments[i] = null;
+        if (!portrait)
+        {
+            float titleY = portrait ? 330 : 204;
+            Label(parent, "NINJA", new Vector2(0, titleY + (portrait ? 58 : 24)), new Vector2(620, 100), portrait ? 79 : 69, Highlight, FontStyles.Bold, TextAlignmentOptions.Center);
+            Label(parent, "SKY TRIAL", new Vector2(0, titleY - (portrait ? 26 : 45)), new Vector2(650, 91), portrait ? 72 : 62, LightText, FontStyles.Bold, TextAlignmentOptions.Center);
+            Label(parent, "3 LEVELS   /   PLATFORMER   /   GUARDIAN", new Vector2(0, portrait ? 182 : 100), new Vector2(650, 40), portrait ? 19 : 18, SoftText, FontStyles.Normal, TextAlignmentOptions.Center);
+            Image(parent, "Accent line", Highlight, new Vector2(0, portrait ? 135 : 72), new Vector2(150, 4));
 
-        float firstY = portrait ? 56 : 8;
-        float gap = portrait ? 95 : 61;
-        float width = portrait ? 500 : 430;
-        float height = portrait ? 76 : 50;
-        MenuButton(parent, "START GAME", new Vector2(0, firstY), new Vector2(width, height), Highlight, BackgroundColor, ContinueGame, out continueButtonText);
-        MenuButton(parent, "LEVEL SELECT", new Vector2(0, firstY - gap), new Vector2(width, height), ButtonColor, LightText, () => Show(levelSelectPanel));
-        MenuButton(parent, "HOW TO PLAY", new Vector2(0, firstY - 2 * gap), new Vector2(width, height), ButtonColor, LightText, () => Show(helpPanel));
-        MenuButton(parent, "SETTINGS", new Vector2(0, firstY - 3 * gap), new Vector2(width, height), ButtonColor, LightText, () => Show(settingsPanel));
-        MenuButton(parent, "QUIT", new Vector2(0, firstY - 4 * gap), new Vector2(width, height), ButtonColor, LightText, Quit);
-        Label(parent, "COLLECT COINS. CROSS GAPS. DEFEAT THE GUARDIAN.", new Vector2(0, portrait ? -424 : -289), new Vector2(cardTextWidth(), portrait ? 39 : 33), portrait ? 17 : 15, SoftText, FontStyles.Normal, TextAlignmentOptions.Center);
+            float firstY = portrait ? 56 : 8;
+            float gap = portrait ? 95 : 61;
+            float width = portrait ? 500 : 430;
+            float height = portrait ? 76 : 50;
+            MenuButton(parent, "START GAME", new Vector2(0, firstY), new Vector2(width, height), Highlight, BackgroundColor, ContinueGame, out continueButtonText);
+            MenuButton(parent, "LEVEL SELECT", new Vector2(0, firstY - gap), new Vector2(width, height), ButtonColor, LightText, () => Show(levelSelectPanel));
+            MenuButton(parent, "HOW TO PLAY", new Vector2(0, firstY - 2 * gap), new Vector2(width, height), ButtonColor, LightText, () => Show(helpPanel));
+            MenuButton(parent, "SETTINGS", new Vector2(0, firstY - 3 * gap), new Vector2(width, height), ButtonColor, LightText, () => Show(settingsPanel));
+            MenuButton(parent, "QUIT", new Vector2(0, firstY - 4 * gap), new Vector2(width, height), ButtonColor, LightText, Quit);
+            Label(parent, "COLLECT COINS. CROSS GAPS. DEFEAT THE GUARDIAN.", new Vector2(0, portrait ? -424 : -289), new Vector2(cardTextWidth(), portrait ? 39 : 33), portrait ? 17 : 15, SoftText, FontStyles.Normal, TextAlignmentOptions.Center);
+            return;
+        }
+        var hero = Art(parent, "Hero art", "MenuHero", new Vector2(0, 300), new Vector2(610, 338));
+        var badge = Image(hero, "Version plate", new Color32(11, 24, 44, 235), new Vector2(-209, 133), new Vector2(144, 38));
+        Round(badge);
+        Label(badge, "v" + Application.version, Vector2.zero, new Vector2(130, 34), 20, LightText, FontStyles.Bold, TextAlignmentOptions.Center);
+        Label(hero, "NINJA", new Vector2(-125, 36), new Vector2(320, 77), 68, Highlight, FontStyles.Bold, TextAlignmentOptions.Left);
+        Label(hero, "SKY TRIAL", new Vector2(-125, -36), new Vector2(320, 68), 54, LightText, FontStyles.Bold, TextAlignmentOptions.Left);
+        Image(hero, "Title accent", Highlight, new Vector2(-235, -80), new Vector2(100, 5));
+        Label(parent, "3 LEVELS   /   PLATFORMER   /   GUARDIAN", new Vector2(0, 104), new Vector2(600, 44), 23, SoftText, FontStyles.Bold, TextAlignmentOptions.Center);
+
+        MenuButton(parent, "START GAME", new Vector2(0, 29), new Vector2(590, 90), Highlight, BackgroundColor, ContinueGame, out continueButtonText);
+        SkyLocalization.Style(continueButtonText, 35);
+        MenuButton(parent, "LEVEL SELECT", new Vector2(-151, -73), new Vector2(288, 80), ButtonColor, LightText, () => Show(levelSelectPanel));
+        MenuButton(parent, "HOW TO PLAY", new Vector2(151, -73), new Vector2(288, 80), ButtonColor, LightText, () => Show(helpPanel));
+        MenuButton(parent, "SETTINGS", new Vector2(-151, -166), new Vector2(288, 80), ButtonColor, LightText, () => Show(settingsPanel));
+        MenuButton(parent, "QUIT", new Vector2(151, -166), new Vector2(288, 80), new Color32(38, 48, 70, 255), SoftText, Quit);
+        var progress = Image(parent, "Journey progress", new Color32(22, 36, 60, 255), new Vector2(0, -306), new Vector2(590, 148));
+        Round(progress);
+        Label(progress, "YOUR PROGRESS", new Vector2(-132, 42), new Vector2(284, 38), 24, SoftText, FontStyles.Bold, TextAlignmentOptions.Left);
+        homeProgressText = Label(progress, "", new Vector2(0, 5), new Vector2(540, 40), 28, LightText, FontStyles.Bold, TextAlignmentOptions.Left);
+        for (int i = 0; i < 3; i++)
+        {
+            var segment = Image(progress, "Stage progress " + (i + 1), new Color32(49, 66, 94, 255), new Vector2(-181 + i * 181, -42), new Vector2(166, 14));
+            homeProgressSegments[i] = segment.GetComponent<Image>();
+        }
+        Label(parent, "COLLECT COINS. CROSS GAPS. DEFEAT THE GUARDIAN.", new Vector2(0, -431), new Vector2(594, 64), 22, SoftText, FontStyles.Normal, TextAlignmentOptions.Center);
     }
 
     private void BuildHelp(Transform parent)
@@ -142,8 +190,8 @@ public class NinjaModernMenu : MonoBehaviour
         Label(parent, "SFX VOLUME", new Vector2(lx, portrait ? -48 : -101), new Vector2(width, 32), 22, SoftText, FontStyles.Bold, TextAlignmentOptions.Center);
         sfxSlider = CreateSlider(parent, new Vector2(lx, portrait ? -89 : -138), new Vector2(width - 55, 38), true);
         sfxText = Label(parent, "", new Vector2(lx, portrait ? -123 : -170), new Vector2(width, 28), 18, Highlight, FontStyles.Bold, TextAlignmentOptions.Center);
-        MenuButton(parent, "", new Vector2(rx, portrait ? -180 : 65), new Vector2(width, portrait ? 62 : 52), ButtonColor, LightText, ToggleMusic, out musicButtonText);
-        MenuButton(parent, "", new Vector2(rx, portrait ? -240 : -7), new Vector2(width, portrait ? 62 : 52), ButtonColor, LightText, ToggleVibration, out vibrationButtonText);
+        MenuButton(parent, "", new Vector2(rx, portrait ? -180 : 65), new Vector2(width, portrait ? 54 : 52), ButtonColor, LightText, ToggleMusic, out musicButtonText);
+        MenuButton(parent, "", new Vector2(rx, portrait ? -240 : -7), new Vector2(width, portrait ? 54 : 52), ButtonColor, LightText, ToggleVibration, out vibrationButtonText);
         MenuButton(parent, "RESET PROGRESS", new Vector2(rx, portrait ? -310 : -79), new Vector2(width, portrait ? 62 : 52), new Color32(110, 38, 52, 255), LightText, AskReset);
         MenuButton(parent, "BACK TO MENU", new Vector2(0, portrait ? -444 : -252), new Vector2(portrait ? 480 : 390, portrait ? 70 : 48), Highlight, BackgroundColor, () => Show(homePanel));
 
@@ -173,31 +221,47 @@ public class NinjaModernMenu : MonoBehaviour
     private void BuildLevelSelect(Transform parent)
     {
         PageTitle(parent, "LEVEL SELECT", "CHOOSE YOUR NEXT CHALLENGE");
-        float width = portrait ? 505 : 460;
-        float height = portrait ? 92 : 62;
-        float top = portrait ? 155 : 91;
-        float step = portrait ? 143 : 92;
-
+        float width = portrait ? 590 : 680;
+        float height = portrait ? 148 : 88;
+        float top = portrait ? 148 : 96;
+        float step = portrait ? 174 : 103;
+        string[] names = { "FORGOTTEN TEMPLE", "SKY ISLANDS", "SHADOW FORTRESS" };
         for (int i = 0; i < 3; i++)
         {
-            int levelNumber = i + 1; // Capture a distinct level for each button.
-            TextMeshProUGUI label;
-            MenuButton(parent, SkyLocalization.F("LEVEL {0}", levelNumber),
-                new Vector2(0, top - step * i),
-                new Vector2(width, height), ButtonColor, LightText,
-                () => OpenLevel(levelNumber), out label);
-            levelButtonLabels[i] = label;
-            levelButtons[i] = label.GetComponentInParent<Button>();
+            int levelNumber = i + 1;
+            MenuButton(parent, "", new Vector2(0, top - step * i), new Vector2(width, height),
+                ButtonColor, LightText, () => OpenLevel(levelNumber), out var status);
+            var button = status.GetComponentInParent<Button>();
+            RectTransform card = button.GetComponent<RectTransform>();
+            var colors = button.colors;
+            colors.disabledColor = Color.white;
+            button.colors = colors;
+            levelButtons[i] = button;
+            levelButtonLabels[i] = status;
+            float thumbWidth = portrait ? 158 : 118;
+            float thumbHeight = height - 22;
+            float thumbX = -width / 2 + thumbWidth / 2 + 13;
+            Art(card, "Stage emblem", "Level0" + levelNumber, new Vector2(thumbX, 0), new Vector2(thumbWidth, thumbHeight));
+            Image(card, "Stage number plate", new Color32(6, 13, 29, 230), new Vector2(thumbX - thumbWidth / 2 + 26, thumbHeight / 2 - 17), new Vector2(42, 30));
+            Label(card, levelNumber.ToString("00"), new Vector2(thumbX - thumbWidth / 2 + 26, thumbHeight / 2 - 17), new Vector2(42, 30), 20, LightText, FontStyles.Bold, TextAlignmentOptions.Center);
+            float contentLeft = -width / 2 + thumbWidth + 27;
+            float contentWidth = width - thumbWidth - 46;
+            float contentX = contentLeft + contentWidth / 2;
+            levelNames[i] = Label(card, names[i], new Vector2(contentX, portrait ? 45 : 25), new Vector2(contentWidth, portrait ? 45 : 28), portrait ? 28 : 23, LightText, FontStyles.Bold, TextAlignmentOptions.Left);
+            int goal = i == 0 ? 2 : 3;
+            var data = Resources.Load<LevelData>("Levels/Level_" + levelNumber.ToString("00"));
+            if (data != null && data.goal == LevelGoal.CollectCoins && data.goalAmount > 0) goal = data.goalAmount;
+            levelGoals[i] = Label(card, i == 2 ? "DEFEAT THE GUARDIAN" : SkyLocalization.F("COLLECT {0} COINS", goal), new Vector2(contentX, portrait ? 2 : 0), new Vector2(contentWidth, portrait ? 35 : 24), portrait ? 22 : 18, SoftText, FontStyles.Normal, TextAlignmentOptions.Left);
+            Place(status.rectTransform, new Vector2(contentX, portrait ? -43 : -24), new Vector2(contentWidth, portrait ? 39 : 24));
+            status.alignment = TextAlignmentOptions.Left;
+            SkyLocalization.Style(status, portrait ? 23 : 18);
+            levelAccents[i] = Image(card, "Stage accent", stageColors[i], new Vector2(width / 2 - 8, 0), new Vector2(4, height - 24)).GetComponent<Image>();
         }
-
         Label(parent, "FINISH A LEVEL TO UNLOCK THE NEXT ONE",
-            new Vector2(0, portrait ? -287 : -210),
-            new Vector2(cardTextWidth(), 35),
-            portrait ? 18 : 16, SoftText, FontStyles.Normal, TextAlignmentOptions.Center);
-        MenuButton(parent, "BACK TO MENU",
-            new Vector2(0, portrait ? -390 : -265),
-            new Vector2(portrait ? 480 : 390, portrait ? 79 : 58),
-            Highlight, BackgroundColor, () => Show(homePanel));
+            new Vector2(0, portrait ? -306 : -210), new Vector2(cardTextWidth() - 24, 50),
+            portrait ? 21 : 17, SoftText, FontStyles.Normal, TextAlignmentOptions.Center);
+        MenuButton(parent, "BACK TO MENU", new Vector2(0, portrait ? -410 : -265),
+            new Vector2(portrait ? 590 : 390, portrait ? 80 : 58), Highlight, BackgroundColor, () => Show(homePanel));
     }
 
     private bool IsUnlocked(int levelNumber)
@@ -214,20 +278,27 @@ public class NinjaModernMenu : MonoBehaviour
         return 1;
     }
 
+    private int CompletedLevels()
+    {
+        var data = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+        return data == null ? 0 : Mathf.Clamp(data.lastCompletedLevel, 0, 3);
+    }
+
     private void RefreshLevelButtons()
     {
+        int completed = CompletedLevels();
         for (int i = 0; i < 3; i++)
         {
             bool unlocked = IsUnlocked(i + 1);
-            if (levelButtons[i] == null || levelButtonLabels[i] == null)
-                continue;
-
+            if (levelButtons[i] == null || levelButtonLabels[i] == null) continue;
+            bool finished = unlocked && completed >= i + 1;
             levelButtons[i].interactable = unlocked;
-            levelButtons[i].GetComponent<Image>().color = unlocked ? Highlight : ButtonColor;
-            levelButtonLabels[i].color = unlocked ? BackgroundColor : SoftText;
-            levelButtonLabels[i].text = unlocked
-                ? SkyLocalization.F("LEVEL {0} - UNLOCKED", i + 1)
-                : SkyLocalization.F("LEVEL {0} - LOCKED", i + 1);
+            levelButtons[i].GetComponent<Image>().color = unlocked ? new Color32(31, 48, 77, 255) : new Color32(22, 30, 47, 255);
+            levelButtonLabels[i].color = unlocked ? stageColors[i] : SoftText;
+            levelButtonLabels[i].text = SkyLocalization.T(finished ? "COMPLETED / REPLAY" : unlocked ? "UNLOCKED / PLAY" : "LOCKED");
+            levelNames[i].color = unlocked ? LightText : SoftText;
+            levelGoals[i].color = unlocked ? SoftText : new Color32(139, 153, 176, 255);
+            levelAccents[i].color = unlocked ? stageColors[i] : new Color32(81, 96, 121, 255);
         }
     }
 
@@ -235,7 +306,14 @@ public class NinjaModernMenu : MonoBehaviour
     {
         if (continueButtonText == null) return;
         int level = HighestUnlockedLevel();
-        continueButtonText.text = level == 1 ? SkyLocalization.T("START GAME") : SkyLocalization.F("CONTINUE - LEVEL {0}", level);
+        int completed = CompletedLevels();
+        continueButtonText.text = completed >= 3 ? SkyLocalization.T("REPLAY FINAL LEVEL") : level == 1 ? SkyLocalization.T("START GAME") : SkyLocalization.F("CONTINUE - LEVEL {0}", level);
+        if (homeProgressText != null)
+        {
+            homeProgressText.text = SkyLocalization.F("{0} / 3 LEVELS COMPLETED", completed);
+            for (int i = 0; i < 3; i++)
+                if (homeProgressSegments[i] != null) homeProgressSegments[i].color = completed > i ? Highlight : new Color32(49, 66, 94, 255);
+        }
     }
 
     private void ContinueGame()
@@ -256,7 +334,7 @@ public class NinjaModernMenu : MonoBehaviour
 
     private void BuildResetConfirmation()
     {
-        RectTransform overlay = Image(root, "Reset progress confirmation",
+        RectTransform overlay = Image(safeRoot, "Reset progress confirmation",
             new Color32(3, 7, 19, 220), Vector2.zero, Vector2.zero);
         overlay.anchorMin = Vector2.zero;
         overlay.anchorMax = Vector2.one;
@@ -269,6 +347,8 @@ public class NinjaModernMenu : MonoBehaviour
         float h = portrait ? 340 : 310;
         RectTransform dialog = Image(overlay, "Confirmation dialog", CardColor,
             Vector2.zero, new Vector2(w, h));
+        resetDialog = dialog;
+        Round(dialog);
         Image(dialog, "Confirmation accent", Orange,
             new Vector2(0, h / 2f - 4), new Vector2(w, 6));
         Label(dialog, "RESET PROGRESS?", new Vector2(0, portrait ? 99 : 92),
@@ -445,6 +525,40 @@ public class NinjaModernMenu : MonoBehaviour
     private void Update()
     {
         if (privacyOptionsButton != null) privacyOptionsButton.interactable = SkyAds.PrivacyRequired;
+        FitMenu(false);
+    }
+
+    // Keep content inside the physical safe area and reserve space for the native banner.
+    // The artwork is decorative and remains outside this constraint.
+    private void FitMenu(bool force)
+    {
+        if (root == null || safeRoot == null || menuCard == null || Screen.width <= 0 || Screen.height <= 0) return;
+        Rect safe = Screen.safeArea;
+        if (safe.width <= 0 || safe.height <= 0) safe = new Rect(0, 0, Screen.width, Screen.height);
+        Vector2 canvasSize = root.rect.size;
+        if (canvasSize.x <= 0 || canvasSize.y <= 0) return;
+        bool home = homePanel != null && homePanel.activeSelf;
+        if (!force && safe == lastSafe && canvasSize == lastCanvasSize && home == lastHomeVisible) return;
+        lastSafe = safe; lastCanvasSize = canvasSize; lastHomeVisible = home;
+        Vector2 min = new Vector2(safe.xMin / Screen.width, safe.yMin / Screen.height);
+        Vector2 max = new Vector2(safe.xMax / Screen.width, safe.yMax / Screen.height);
+        safeRoot.anchorMin = min; safeRoot.anchorMax = max;
+        safeRoot.offsetMin = safeRoot.offsetMax = Vector2.zero;
+        float w = canvasSize.x * (max.x - min.x);
+        float h = canvasSize.y * (max.y - min.y);
+        float banner = home ? (portrait ? 125f : 85f) : 0f;
+        float scaleFactor = root.GetComponent<Canvas>().scaleFactor;
+        if (home && Screen.dpi > 0 && scaleFactor > 0)
+            banner = Mathf.Max(banner, 50f * Screen.dpi / 160f / scaleFactor + 24f);
+        banner = Mathf.Min(banner, h * 0.25f);
+        float fit = Mathf.Clamp(Mathf.Min((w - 24f) / menuCard.sizeDelta.x, (h - banner - 24f) / menuCard.sizeDelta.y), 0.1f, 1f);
+        menuCard.localScale = Vector3.one * fit;
+        menuCard.anchoredPosition = new Vector2(0, banner / 2f);
+        if (resetDialog != null)
+        {
+            float dialogFit = Mathf.Clamp(Mathf.Min((w - 24f) / resetDialog.sizeDelta.x, (h - 24f) / resetDialog.sizeDelta.y), .1f, 1f);
+            resetDialog.localScale = Vector3.one * dialogFit;
+        }
     }
 
     private void Quit()
@@ -462,6 +576,7 @@ public class NinjaModernMenu : MonoBehaviour
         if (active == homePanel) RefreshContinueButton();
         if (active == levelSelectPanel) RefreshLevelButtons();
         if (active == settingsPanel) RefreshVibration();
+        FitMenu(true);
     }
 
     private GameObject Group(Transform parent, string name)
@@ -482,6 +597,33 @@ public class NinjaModernMenu : MonoBehaviour
         image.color = color;
         image.raycastTarget = false;
         return rect;
+    }
+
+    private RectTransform Art(Transform parent, string name, string resource, Vector2 position, Vector2 size)
+    {
+        GameObject obj = new GameObject(name, typeof(RectTransform), typeof(RawImage));
+        obj.transform.SetParent(parent, false);
+        RectTransform rect = obj.GetComponent<RectTransform>();
+        Place(rect, position, size);
+        RawImage image = obj.GetComponent<RawImage>();
+        image.texture = Resources.Load<Texture2D>("NinjaReleaseMenu/" + resource);
+        image.color = image.texture != null ? Color.white : ButtonColor;
+        image.raycastTarget = false;
+        return rect;
+    }
+
+    private static void Round(RectTransform rect)
+    {
+        if (roundedSprite == null)
+        {
+            var tex = Resources.Load<Texture2D>("NinjaReleaseMenu/RoundedPanel");
+            if (tex != null)
+                roundedSprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(20, 20, 20, 20));
+        }
+        if (roundedSprite == null) return;
+        var image = rect.GetComponent<Image>();
+        image.sprite = roundedSprite;
+        image.type = UnityEngine.UI.Image.Type.Sliced;
     }
 
     private TextMeshProUGUI Label(Transform parent, string value, Vector2 position, Vector2 size, float sizeFont, Color color, FontStyles style, TextAlignmentOptions align)
@@ -511,6 +653,7 @@ public class NinjaModernMenu : MonoBehaviour
     private void MenuButton(Transform parent, string text, Vector2 position, Vector2 size, Color bg, Color fg, System.Action onClick, out TextMeshProUGUI textObject)
     {
         RectTransform holder = Image(parent, "Button " + text, bg, position, size);
+        Round(holder);
         Image image = holder.GetComponent<Image>();
         image.raycastTarget = true;
         Button button = holder.gameObject.AddComponent<Button>();
