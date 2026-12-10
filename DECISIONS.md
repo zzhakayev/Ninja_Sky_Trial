@@ -31,3 +31,20 @@
 3. I generated and tested the Guardian Hit Flash Shader Graph in Unity. The flash uses a shared material and MaterialPropertyBlock to avoid creating new materials on every hit. I also used lightweight URP post-processing for mobile.
 4. The initial FPS overlay overlapped the pause button. I moved the FPS panel from 106 to 190 and the FX toggle from 152 to 236 in JuicePass.cs to keep the controls accessible.
 5. I tested the Android build on my Xiaomi Redmi A3 with FX enabled, observed 40–45 FPS, and captured a 45 FPS screenshot and a connected Unity Profiler screenshot. I kept the existing graphics settings because the observed performance met the 30 FPS requirement.
+
+
+
+\## Week 14–15 — Release Sprint
+
+
+
+\- 2026-12-10 — I asked ChatGPT to redesign the ninja character and improve level layouts. I kept the existing movement, physics and animations.
+
+\- 2026-12-10 — I improved the portrait Canvas Scaler, enlarged mobile controls and redesigned the pause menu based on teacher feedback.
+
+\- 2026-12-10 — I tested all three AdMob test ad formats in Unity. I rejected the AI suggestion to restore only one HP and kept full health restoration as the rewarded bonus.
+
+\- 2026-12-10 — I tested the game on Redmi A3, observed 38–45 FPS, and checked English, Russian and Kazakh localization.
+
+\- 2026-12-10 — I reviewed the before/after Object Pooling captures, checked the privacy policy link and prepared the store listing and script map. The profiler captures were recorded in the Unity Editor.
+
