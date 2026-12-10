@@ -217,7 +217,7 @@ public class MidtermLevel : MonoBehaviour
             Debug.LogWarning("Ninja model missing. Use Tools > Ninja Midterm > Fix All 3 Levels.");
             return;
         }
-        model.transform.localPosition = new Vector3(0f, -0.65f, 0f);
+        model.transform.localPosition = new Vector3(0f, -0.40f, 0f);
         model.transform.localRotation = Quaternion.identity;
         model.transform.localScale = Vector3.one * 1.16f; // Visual only: retain the proven player collider.
         foreach (Collider col in model.GetComponentsInChildren<Collider>()) col.enabled = false;
