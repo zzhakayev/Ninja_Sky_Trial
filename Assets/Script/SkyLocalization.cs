@@ -29,6 +29,17 @@ public static class SkyLocalization
     }
     private static readonly Dictionary<string, string[]> Words = new Dictionary<string, string[]>
     {
+        { "LEVEL COMPLETED!", new[] { "УРОВЕНЬ ПРОЙДЕН!", "ДЕҢГЕЙ АЯҚТАЛДЫ!" } },
+        { "LEVEL RESULTS", new[] { "РЕЗУЛЬТАТЫ УРОВНЯ", "ДЕҢГЕЙ НӘТИЖЕЛЕРІ" } },
+        { "NEXT LEVEL", new[] { "СЛЕДУЮЩИЙ УРОВЕНЬ", "КЕЛЕСІ ДЕҢГЕЙ" } },
+        { "PLAY TIME", new[] { "ВРЕМЯ ИГРЫ", "ОЙЫН УАҚЫТЫ" } },
+        { "COINS COLLECTED", new[] { "СОБРАНО МОНЕТ", "ЖИНАЛҒАН ТИЫНДАР" } },
+        { "HEALTH LEFT", new[] { "ОСТАЛОСЬ ЗДОРОВЬЯ", "ҚАЛҒАН HP" } },
+        { "LAST COMPLETED RUNS", new[] { "ПОСЛЕДНИЕ ПРОХОЖДЕНИЯ", "СОҢҒЫ НӘТИЖЕЛЕР" } },
+        { "TOTAL SAVED COINS", new[] { "ВСЕ СОБРАННЫЕ МОНЕТЫ", "БАРЛЫҚ ЖИНАЛҒАН ТИЫНДАР" } },
+        { "NO RESULT RECORDED", new[] { "НЕТ ЗАПИСИ", "НӘТИЖЕ ТІРКЕЛМЕГЕН" } },
+        { "LOADING...", new[] { "ЗАГРУЗКА...", "ЖҮКТЕЛУДЕ..." } },
+        { "COINS", new[] { "МОНЕТЫ", "ТИЫНДАР" } },
         { "LANGUAGE", new[] { "ЯЗЫК", "ТІЛ" } },
         { "VISUAL EFFECTS: ON", new[] { "ВИЗУАЛЬНЫЕ ЭФФЕКТЫ: ВКЛ", "ВИЗУАЛДЫ ӘСЕРЛЕР: ҚОСУЛЫ" } },
         { "VISUAL EFFECTS: OFF", new[] { "ВИЗУАЛЬНЫЕ ЭФФЕКТЫ: ВЫКЛ", "ВИЗУАЛДЫ ӘСЕРЛЕР: ӨШІРУЛІ" } },

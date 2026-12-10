@@ -5,6 +5,15 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [Serializable]
+public class LevelResult
+{
+    public int level;
+    public int seconds;
+    public int coins;
+    public int remainingHP;
+}
+
+[Serializable]
 public class SaveData
 {
     public int version = 2;
@@ -12,6 +21,26 @@ public class SaveData
     public int bestScore = 0;
     public int totalCoins = 0;
     public int lastCompletedLevel = 0;
+
+    // Additive v2 fields: older saves remain valid, with no recorded results.
+    public List<LevelResult> levelResults = new List<LevelResult>();
+
+    public LevelResult GetLevelResult(int level)
+    {
+        if (levelResults == null) return null;
+        foreach (LevelResult result in levelResults)
+            if (result != null && result.level == level && result.seconds >= 0 &&
+                result.coins >= 0 && result.remainingHP >= 0) return result;
+        return null;
+    }
+
+    public void RecordLevelResult(int level, int seconds, int coins, int hp)
+    {
+        if (levelResults == null) levelResults = new List<LevelResult>();
+        levelResults.RemoveAll(r => r == null || r.level == level);
+        levelResults.Add(new LevelResult { level = level, seconds = seconds,
+            coins = Mathf.Max(0, coins), remainingHP = Mathf.Max(0, hp) });
+    }
 
     public List<int> unlockedLevels =
         new List<int> { 1 };
@@ -70,6 +99,7 @@ public static class SaveSystem
                 throw new Exception("Invalid save data.");
             }
 
+            if (data.levelResults == null) data.levelResults = new List<LevelResult>();
             Debug.Log("Game progress loaded.");
             return data;
         }

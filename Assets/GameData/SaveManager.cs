@@ -46,7 +46,9 @@ public class SaveManager : MonoBehaviour
     public void CompleteLevel(
         int levelNumber,
         int score,
-        int coins)
+        int coins,
+        int elapsedSeconds = -1,
+        int remainingHP = 0)
     {
         if (Data == null || levelNumber < 1 || levelNumber > 3)
             return;
@@ -62,6 +64,8 @@ public class SaveManager : MonoBehaviour
         );
 
         Data.totalCoins += Mathf.Max(0, coins);
+        if (elapsedSeconds >= 0)
+            Data.RecordLevelResult(levelNumber, elapsedSeconds, coins, remainingHP);
 
         // Unlock the next level.
         if (levelNumber < 3)

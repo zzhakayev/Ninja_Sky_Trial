@@ -15,7 +15,7 @@ public class PauseMenu : MonoBehaviour
 
     public void PauseGame()
     {
-        if (GameOverScreen.IsOpen || JuicePass.Transitioning || SkyAds.IsShowingFullScreen) return;
+        if (SkyResultsScreen.IsOpen || GameOverScreen.IsOpen || JuicePass.Transitioning || SkyAds.IsShowingFullScreen) return;
         if (pausePanel == null) return;
 
         GameAudio.Play("Click", 0.65f);
@@ -27,7 +27,7 @@ public class PauseMenu : MonoBehaviour
 
     public void ResumeGame()
     {
-        if (GameOverScreen.IsOpen || JuicePass.Transitioning || SkyAds.IsShowingFullScreen) return;
+        if (SkyResultsScreen.IsOpen || GameOverScreen.IsOpen || JuicePass.Transitioning || SkyAds.IsShowingFullScreen) return;
         JuicePass.SetPaused(false);
         GameAudio.Play("Click", 0.65f);
         GameAudio.Pause(false);
@@ -37,7 +37,7 @@ public class PauseMenu : MonoBehaviour
 
     public void RestartLevel()
     {
-        if (GameOverScreen.IsOpen || JuicePass.Transitioning || SkyAds.IsShowingFullScreen) return;
+        if (SkyResultsScreen.IsOpen || GameOverScreen.IsOpen || JuicePass.Transitioning || SkyAds.IsShowingFullScreen) return;
         JuicePass.SetPaused(false);
         GameAudio.Play("Click", 0.65f);
         GameAudio.Pause(false);
@@ -47,7 +47,7 @@ public class PauseMenu : MonoBehaviour
 
     public void MainMenu()
     {
-        if (GameOverScreen.IsOpen || JuicePass.Transitioning || SkyAds.IsShowingFullScreen) return;
+        if (SkyResultsScreen.IsOpen || GameOverScreen.IsOpen || JuicePass.Transitioning || SkyAds.IsShowingFullScreen) return;
         JuicePass.SetPaused(false);
         GameAudio.Play("Click", 0.65f);
         GameAudio.Pause(false);

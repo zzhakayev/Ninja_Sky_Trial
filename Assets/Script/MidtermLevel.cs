@@ -12,6 +12,8 @@ public class MidtermLevel : MonoBehaviour
     private bool exitPending;
     public bool ExitPending => exitPending;
     private int coinCount;
+    private float activePlaySeconds;
+    private bool applicationPaused;
     private int coinGoal;
     private LevelData levelData;
     private bool bossDefeated;
@@ -474,13 +476,19 @@ public class MidtermLevel : MonoBehaviour
         }
 
         exitPending = true;
+        var movement = GetComponent<Movement>();
+        if (movement != null) movement.ClearMotion();
+        int elapsed = Mathf.Max(0, Mathf.FloorToInt(activePlaySeconds));
+        int hp = health != null ? health.CurrentHP : 3;
         GameAudio.Play("Win");
         if (SaveManager.Instance != null)
         {
             SaveManager.Instance.CompleteLevel(
                 stage,
                 0,
-                coinCount
+                coinCount,
+                elapsed,
+                hp
             );
         }
         else
@@ -492,7 +500,8 @@ public class MidtermLevel : MonoBehaviour
         {
             if (this != null) JuicePass.ChangeScene(nextScene, JuicePass.Event.Win, transform.position + Vector3.up * .25f);
         }
-        if (stage < 3) SkyAds.BetweenLevels(ContinueToNext);
+        if (stage < 3)
+            SkyResultsScreen.OpenLevel(stage, elapsed, coinCount, hp, ContinueToNext);
         else ContinueToNext();
 
     }
@@ -518,8 +527,14 @@ public class MidtermLevel : MonoBehaviour
         PlayerPrefs.Save();
     }
 
+    private void OnApplicationPause(bool paused) { applicationPaused = paused; }
+
     void Update()
     {
+        // Scaled gameplay time: excludes pauses, ads, death modal and hit-stop.
+        if (!applicationPaused && !exitPending && !JuicePass.Transitioning &&
+            !GameOverScreen.IsOpen && (health == null || !health.IsDead))
+            activePlaySeconds += Time.deltaTime;
         if (gameplayHUD == null) return;
         if (beginnerHintPending && !exitPending && !GameOverScreen.IsOpen && Time.timeScale > 0f && Time.time >= messageUntil && (health == null || !health.IsDead))
         {
