@@ -26,6 +26,7 @@ public class MidtermLevel : MonoBehaviour
     private Health health;
     private SkyGameplayHUD gameplayHUD;
     private SkyStageArt stageArt;
+    private bool shadowNinjaBuilt;
     private static readonly Color cyan = new Color(0.15f, 0.9f, 0.96f);
     private static readonly Color purple = new Color(0.37f, 0.29f, 0.83f);
     private static readonly Color magenta = new Color(0.92f, 0.26f, 0.60f);
@@ -75,7 +76,7 @@ public class MidtermLevel : MonoBehaviour
         JuicePass.Install(Camera.main);
         CreateEnvironment();
         Transform ninjaModel = transform.Find("Ninja Character");
-        if (ninjaModel != null) stageArt.DecorateNinja(ninjaModel);
+        if (ninjaModel != null && !shadowNinjaBuilt) stageArt.DecorateNinja(ninjaModel);
         CreateCanvasHUD();
         if (stage == 1) BuildLevelOne();
         if (stage == 2) BuildLevelTwo();
@@ -228,6 +229,8 @@ public class MidtermLevel : MonoBehaviour
         Movement movement = GetComponent<Movement>();
         if (movement != null) movement.ConnectAnimator(animator, model.transform);
         if (original != null) original.enabled = false;
+        shadowNinjaBuilt = ShadowNinjaAppearance.TryBuild(model.transform, animator, GetComponent<Collider>());
+        if (shadowNinjaBuilt) return;
         Color[] fabric = { new Color(0.13f, 0.19f, 0.29f), new Color(0.27f, 0.36f, 0.48f), new Color(0.11f, 0.15f, 0.22f), new Color(0.38f, 0.83f, 0.88f) };
         foreach (Renderer part in model.GetComponentsInChildren<Renderer>())
         {
@@ -393,30 +396,30 @@ public class MidtermLevel : MonoBehaviour
         // The second half becomes a branching temple route with optional side coins.
         coinGoal = 4;
         Color blue = new Color(.22f, .37f, .68f);
-        Platform(0f, -11f, 5.7f, 4.85f, blue);
+        Platform(0f, -11f, 6.4f, 5.2f, blue);
         Platform(0f, -5f, 5.7f, 4.85f, purple, false, .25f);
         Platform(0f, 1f, 5.7f, 4.85f, blue, false, .55f);
         Platform(0f, 7f, 5.7f, 4.85f, purple, false, .35f);
-        Platform(1.5f, 13f, 4.6f, 4.6f, blue, false, .65f);
+        Platform(.7f, 13f, 4.4f, 4.6f, blue, false, .65f);
         // Two alternative landing pads with a clear gap between them.
-        Platform(-2.05f, 18.5f, 3.0f, 4.3f, purple, false, .45f);
-        Platform(2.05f, 18.5f, 3.0f, 4.3f, blue, false, .45f);
+        Platform(-2.3f, 18.5f, 3.1f, 4.3f, purple, false, .45f);
+        Platform(2.3f, 18.5f, 3.1f, 4.3f, blue, false, .90f);
         Platform(0f, 24f, 5.8f, 4.9f, blue, false, .7f);
         Coin(new Vector3(0f, 1f, -5f));
         Coin(new Vector3(-1.4f, 1.3f, 1f));
         Coin(new Vector3(1.5f, 1.1f, 7f));
-        Coin(new Vector3(1.5f, 1.4f, 13f));
-        Coin(new Vector3(-2.05f, 1.2f, 18.5f));
-        Coin(new Vector3(2.05f, 1.2f, 18.5f));
+        Coin(new Vector3(.7f, 1.4f, 13f));
+        Coin(new Vector3(-2.3f, 1.2f, 18.5f));
+        Coin(new Vector3(2.3f, 1.65f, 18.5f));
         Coin(new Vector3(0f, 1.45f, 23f));
         Hazard(new Vector3(1.8f, .43f, -3.9f));
         Hazard(new Vector3(-1.8f, .53f, 6f));
-        Hazard(new Vector3(2.7f, .83f, 14f));
-        Hazard(new Vector3(2.8f, .63f, 19.5f));
+        Hazard(new Vector3(2.1f, .83f, 14f));
+        Hazard(new Vector3(2.9f, 1.08f, 19.5f));
         if (!HasConfiguredWaves()) Enemy(new Vector3(0f, 1.4f, 1f), 1.4f);
         Enemy(new Vector3(0f, 1.5f, 23f), 1.25f);
         Medkit(new Vector3(1.1f, 1.28f, 7.9f));
-        Medkit(new Vector3(-1.1f, 1.2f, 18.5f));
+        Medkit(new Vector3(-3.1f, 1.2f, 19.5f));
         CreatePortal(24.8f, false, .7f);
     }
 
@@ -429,33 +432,37 @@ public class MidtermLevel : MonoBehaviour
         Platform(0f, -5f, 4.9f, 4.7f, slate, false, .35f);
         Platform(-.8f, 1f, 4.3f, 4.5f, cyan, true, .45f, 1.5f, 5.5f);
         Platform(0f, 7f, 5.2f, 4.8f, purple, false, .8f);
-        Platform(1.6f, 13f, 4.3f, 4.6f, slate, false, .45f);
-        Platform(.3f, 18.8f, 4.2f, 4.5f, cyan, true, .45f, 1.0f, 5.2f, true);
-        Platform(-1.45f, 24.6f, 4.4f, 4.7f, purple, false, .65f);
+        // Split the route: high, narrow main path and a lower side island.
+        Platform(2.0f, 13f, 3.6f, 4.6f, slate, false, .95f);
+        Platform(-2.6f, 13f, 2.8f, 3.8f, purple, false, .25f);
+        Platform(.3f, 18.8f, 3.8f, 4.5f, cyan, true, .55f, 1.0f, 5.2f, true);
+        Platform(-1.45f, 24.6f, 3.8f, 4.7f, purple, false, .80f);
+        Platform(2.25f, 24.6f, 2.7f, 3.7f, slate, false, 1.15f);
         Platform(0f, 30.4f, 5.8f, 4.8f, slate, false, .45f);
         // Coins remain on stable platforms; no floating coin can be stranded by ferry motion.
         Coin(new Vector3(0f, 1.08f, -5f));
         Coin(new Vector3(-1.2f, 1.55f, 7f));
         Coin(new Vector3(1.2f, 1.55f, 7f));
-        Coin(new Vector3(.6f, 1.2f, 12.8f));
-        Coin(new Vector3(2.55f, 1.2f, 13.6f));
-        Coin(new Vector3(-2.3f, 1.4f, 24.4f));
-        Coin(new Vector3(-.45f, 1.4f, 25.3f));
+        Coin(new Vector3(-2.6f, 1.0f, 13f));
+        Coin(new Vector3(2.55f, 1.7f, 13.6f));
+        Coin(new Vector3(-2.3f, 1.55f, 24.4f));
+        Coin(new Vector3(2.25f, 1.9f, 24.6f));
         Coin(new Vector3(0f, 1.2f, 29.5f));
         Hazard(new Vector3(-1.5f, .53f, -4f));
         Hazard(new Vector3(1.6f, .53f, -5f));
         Hazard(new Vector3(0f, .98f, 8f));
-        Hazard(new Vector3(1.6f, .63f, 14.3f));
-        Hazard(new Vector3(-1.45f, .83f, 23.3f));
+        Hazard(new Vector3(2.8f, 1.13f, 14.3f));
+        Hazard(new Vector3(-1.45f, .98f, 23.3f));
         Hazard(new Vector3(1.65f, .63f, 29.4f));
         if (!HasConfiguredWaves())
         {
             Enemy(new Vector3(0f, 1.2f, -4f), 1.35f);
             Enemy(new Vector3(0f, 1.65f, 7f), 1.9f);
         }
-        Enemy(new Vector3(-1.45f, 1.5f, 24.6f), 1.1f);
+        Enemy(new Vector3(-1.45f, 1.65f, 24.6f), 1.1f);
         Medkit(new Vector3(1.5f, 1.55f, 6.5f));
         Medkit(new Vector3(-1.3f, 1.2f, 30.2f));
+        Medkit(new Vector3(-2.6f, 1.0f, 12f));
         CreatePortal(31.1f, false, .45f);
     }
 
@@ -591,5 +598,182 @@ public class MidtermLevel : MonoBehaviour
         int guardianMax = boss != null ? boss.maxHP : 12;
         gameplayHUD.Refresh(hp, maxHP, coinCount, coinGoal, guardianHP, guardianMax,
             bossDefeated, Time.time < messageUntil ? message : null);
+    }
+}
+
+// New low-poly visual skin on the existing humanoid rig. No input, physics,
+// animation controller, damage, save or level logic is replaced.
+internal static class ShadowNinjaAppearance
+{
+    private static Mesh facetedMesh;
+    private static Material ink, armor, trim, red, redDark, eyes;
+
+    public static bool TryBuild(Transform model, Animator animator, Collider playerCollider)
+    {
+        if (animator == null || animator.avatar == null || !animator.avatar.isValid || !animator.isHuman)
+            return false;
+        var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+        var neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+        var head = animator.GetBoneTransform(HumanBodyBones.Head);
+        var lua = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+        var lla = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+        var lh = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+        var rua = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+        var rla = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+        var rh = animator.GetBoneTransform(HumanBodyBones.RightHand);
+        var lul = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+        var lll = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+        var lf = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+        var rul = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+        var rll = animator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+        var rf = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+        if (hips == null || head == null || lua == null || lla == null || lh == null ||
+            rua == null || rla == null || rh == null || lul == null || lll == null || lf == null ||
+            rul == null || rll == null || rf == null || playerCollider == null) return false;
+        if (neck == null) neck = head;
+        float span = head.position.y - Mathf.Min(lf.position.y, rf.position.y);
+        if (span < .05f || !EnsureResources()) return false;
+        var originalRenderers = model.GetComponentsInChildren<Renderer>(true);
+        // Keep player collider unchanged. Set a compact visual size in world units.
+        model.localScale *= Mathf.Clamp(.96f / span, .15f, 3f);
+        Vector3 up = model.up, forward = model.forward, right = model.right;
+        Quaternion facing = model.rotation;
+        Vector3 torso = Vector3.Lerp(hips.position, neck.position, .52f);
+        float torsoLength = Mathf.Max(.20f, Vector3.Distance(hips.position, neck.position));
+        Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+        if (chest == null) chest = hips;
+        Piece("Shadow Ninja - jacket", chest, torso, facing, new Vector3(.29f, torsoLength * 1.13f, .19f), ink);
+        Piece("Shadow Ninja - chest armor", chest, torso + forward * .075f + up * .045f, facing,
+            new Vector3(.24f, .19f, .075f), armor);
+        Piece("Shadow Ninja - waist", hips, hips.position + up * .035f, facing, new Vector3(.26f, .15f, .20f), ink);
+        Piece("Shadow Ninja - belt", hips, hips.position + up * .07f, facing, new Vector3(.28f, .058f, .22f), redDark);
+        Piece("Shadow Ninja - buckle", hips, hips.position + up * .07f + forward * .114f, facing,
+            new Vector3(.065f, .048f, .03f), trim);
+
+        Limb(lua, lla, .105f, ink, "Left sleeve"); Limb(lla, lh, .085f, armor, "Left bracer");
+        Limb(rua, rla, .105f, ink, "Right sleeve"); Limb(rla, rh, .085f, armor, "Right bracer");
+        Piece("Left glove", lh, lh.position, facing, new Vector3(.09f, .105f, .085f), ink);
+        Piece("Right glove", rh, rh.position, facing, new Vector3(.09f, .105f, .085f), ink);
+        Limb(lul, lll, .125f, ink, "Left trousers"); Limb(lll, lf, .105f, armor, "Left shin");
+        Limb(rul, rll, .125f, ink, "Right trousers"); Limb(rll, rf, .105f, armor, "Right shin");
+        Renderer leftBoot = Piece("Left boot", lf, lf.position + forward * .055f - up * .015f,
+            facing, new Vector3(.125f, .11f, .22f), ink);
+        Renderer rightBoot = Piece("Right boot", rf, rf.position + forward * .055f - up * .015f,
+            facing, new Vector3(.125f, .11f, .22f), ink);
+
+        Vector3 h = head.position + up * .095f;
+        Piece("Shadow Ninja - hood", head, h, facing, new Vector3(.32f, .31f, .29f), ink);
+        Piece("Shadow Ninja - visor", head, h + forward * .122f + up * .015f, facing,
+            new Vector3(.265f, .103f, .065f), armor);
+        Piece("Shadow Ninja - left glowing eye", head, h + forward * .157f + up * .025f - right * .065f,
+            facing * Quaternion.Euler(0, 0, -10), new Vector3(.085f, .028f, .019f), eyes);
+        Piece("Shadow Ninja - right glowing eye", head, h + forward * .157f + up * .025f + right * .065f,
+            facing * Quaternion.Euler(0, 0, 10), new Vector3(.085f, .028f, .019f), eyes);
+        Piece("Shadow Ninja - mask", head, h + forward * .116f - up * .06f, facing,
+            new Vector3(.25f, .095f, .078f), ink);
+        Piece("Shadow Ninja - red headband", head, h + up * .075f, facing,
+            new Vector3(.331f, .043f, .30f), red);
+        Vector3 scarf = neck.position - up * .035f;
+        Piece("Shadow Ninja - scarf", neck, scarf, facing, new Vector3(.235f, .075f, .23f), red);
+        Strap(neck, scarf - forward * .09f, scarf - forward * .35f - up * .045f + right * .09f, .075f, red);
+        Strap(neck, scarf - forward * .08f, scarf - forward * .27f - up * .13f - right * .08f, .055f, redDark);
+
+        // Align boot soles to the bottom of the original collider in the rest pose.
+        Physics.SyncTransforms();
+        float floor = playerCollider.bounds.min.y;
+        float sole = Mathf.Min(leftBoot.bounds.min.y, rightBoot.bounds.min.y);
+        model.position += Vector3.up * (floor + .035f - sole);
+        foreach (Renderer renderer in originalRenderers) renderer.enabled = false;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        return true;
+    }
+
+    private static void Limb(Transform a, Transform b, float width, Material material, string name)
+    {
+        Vector3 d = b.position - a.position;
+        if (d.sqrMagnitude < .000001f) return;
+        Piece(name, a, (a.position + b.position) * .5f,
+            Quaternion.FromToRotation(Vector3.up, d.normalized), new Vector3(width, d.magnitude + .035f, width), material);
+    }
+
+    private static void Strap(Transform parent, Vector3 a, Vector3 b, float width, Material material)
+    {
+        Vector3 d = b - a;
+        Piece("Shadow Ninja - scarf tail", parent, (a + b) * .5f,
+            Quaternion.FromToRotation(Vector3.up, d.normalized), new Vector3(width, d.magnitude, .027f), material);
+    }
+
+    private static Renderer Piece(string name, Transform bone, Vector3 position, Quaternion rotation, Vector3 size, Material material)
+    {
+        var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+        part.transform.SetPositionAndRotation(position, rotation);
+        part.transform.localScale = size;
+        part.transform.SetParent(bone, true);
+        part.GetComponent<MeshFilter>().sharedMesh = facetedMesh;
+        var renderer = part.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        return renderer;
+    }
+
+    private static bool EnsureResources()
+    {
+        if (facetedMesh != null && ink != null) return true;
+        Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+        if (lit == null) lit = Shader.Find("Standard");
+        if (lit == null) return false;
+        ink = Mat(lit, "Shadow Ninja / cloth", new Color32(21, 27, 41, 255));
+        armor = Mat(lit, "Shadow Ninja / armor", new Color32(47, 60, 81, 255));
+        trim = Mat(lit, "Shadow Ninja / steel", new Color32(138, 158, 181, 255));
+        red = Mat(lit, "Shadow Ninja / scarf", new Color32(220, 38, 65, 255));
+        redDark = Mat(lit, "Shadow Ninja / dark red", new Color32(125, 22, 45, 255));
+        eyes = Mat(lit, "Shadow Ninja / eyes", new Color32(83, 248, 255, 255));
+        if (eyes.HasProperty("_EmissionColor"))
+        {
+            eyes.EnableKeyword("_EMISSION");
+            eyes.SetColor("_EmissionColor", new Color(.08f, .9f, 1f) * 2f);
+        }
+        facetedMesh = CreateMesh();
+        return true;
+    }
+
+    private static Material Mat(Shader shader, string name, Color color)
+    {
+        var material = new Material(shader) { name = name, color = color };
+        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .15f);
+        return material;
+    }
+
+    // One shared bevelled octagonal mesh, flat-shaded by duplicating triangle vertices.
+    private static Mesh CreateMesh()
+    {
+        var vertices = new System.Collections.Generic.List<Vector3>();
+        var triangles = new System.Collections.Generic.List<int>();
+        float[] heights = { -.5f, -.33f, .33f, .5f };
+        float[] radii = { .36f, .5f, .5f, .36f };
+        Vector3 Ring(int r, int i)
+        {
+            float angle = (i + .5f) * Mathf.PI / 4f;
+            // Rotate the octagon so a flat face looks forward.
+            return new Vector3(Mathf.Sin(angle) * radii[r] / .9238795f, heights[r],
+                Mathf.Cos(angle) * radii[r] / .9238795f);
+        }
+        void Tri(Vector3 a, Vector3 b, Vector3 c)
+        {
+            int n = vertices.Count; vertices.Add(a); vertices.Add(b); vertices.Add(c);
+            triangles.Add(n); triangles.Add(n + 1); triangles.Add(n + 2);
+        }
+        for (int i = 0; i < 8; i++)
+        {
+            for (int r = 0; r < 3; r++)
+            {
+                Tri(Ring(r,i), Ring(r,i+1), Ring(r+1,i+1));
+                Tri(Ring(r,i), Ring(r+1,i+1), Ring(r+1,i));
+            }
+            Tri(new Vector3(0,-.5f,0), Ring(0,i+1), Ring(0,i));
+            Tri(new Vector3(0,.5f,0), Ring(3,i), Ring(3,i+1));
+        }
+        var mesh = new Mesh { name = "Shadow Ninja shared faceted geometry" };
+        mesh.SetVertices(vertices); mesh.SetTriangles(triangles,0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        return mesh;
     }
 }
