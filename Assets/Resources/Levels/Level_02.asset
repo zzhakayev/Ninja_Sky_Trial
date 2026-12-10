@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
   levelNumber: 2
   goal: 0
-  goalAmount: 3
+  goalAmount: 5
   timeLimit: 0
   playerSpawnPoint: {x: 0, y: 0, z: 0}
   waves:

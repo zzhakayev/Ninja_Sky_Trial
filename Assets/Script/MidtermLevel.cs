@@ -113,7 +113,7 @@ public class MidtermLevel : MonoBehaviour
             ? SkyLocalization.F("Reach the portal. Collect {0} coins!", coinGoal)
             : stage == 2
                 ? SkyLocalization.F("Moving platforms ahead. Collect {0} coins!", coinGoal)
-                : SkyLocalization.T("BOSS BATTLE! Use FIRE to defeat the Guardian.");
+                : SkyLocalization.T("Reach the arena. Defeat the Guardian!");
         beginnerHintPending = stage == 1 && PlayerPrefs.GetInt(BeginnerHintPref, 0) == 0;
         ShowMessage(beginnerHintPending ? SkyLocalization.T(Application.isMobilePlatform || Screen.height > Screen.width ? "Move with the joystick. Tap JUMP to cross gaps." : "WASD to move. SPACE to jump across gaps.") : intro, 6f);
     }
@@ -219,7 +219,7 @@ public class MidtermLevel : MonoBehaviour
         }
         model.transform.localPosition = new Vector3(0f, -0.65f, 0f);
         model.transform.localRotation = Quaternion.identity;
-        model.transform.localScale = Vector3.one * 1.55f;
+        model.transform.localScale = Vector3.one * 1.16f; // Visual only: retain the proven player collider.
         foreach (Collider col in model.GetComponentsInChildren<Collider>()) col.enabled = false;
         Animator animator = model.GetComponent<Animator>();
         if (animator == null) animator = model.AddComponent<Animator>();
@@ -228,7 +228,7 @@ public class MidtermLevel : MonoBehaviour
         Movement movement = GetComponent<Movement>();
         if (movement != null) movement.ConnectAnimator(animator, model.transform);
         if (original != null) original.enabled = false;
-        Color[] fabric = { new Color(0.40f, 0.48f, 0.62f), new Color(0.42f, 0.66f, 0.84f), new Color(0.56f, 0.43f, 0.78f), cyan };
+        Color[] fabric = { new Color(0.13f, 0.19f, 0.29f), new Color(0.27f, 0.36f, 0.48f), new Color(0.11f, 0.15f, 0.22f), new Color(0.38f, 0.83f, 0.88f) };
         foreach (Renderer part in model.GetComponentsInChildren<Renderer>())
         {
             Material[] originals = part.sharedMaterials;
@@ -236,7 +236,12 @@ public class MidtermLevel : MonoBehaviour
             Material[] replacements = new Material[originals.Length];
             for (int i = 0; i < originals.Length; i++)
             {
-                if (originals[i] != null && originals[i].mainTexture != null) replacements[i] = originals[i];
+                if (originals[i] != null && originals[i].mainTexture != null)
+                {
+                    replacements[i] = new Material(originals[i]);
+                    if (replacements[i].HasProperty("_BaseColor")) replacements[i].SetColor("_BaseColor", fabric[i % fabric.Length]);
+                    else if (replacements[i].HasProperty("_Color")) replacements[i].SetColor("_Color", fabric[i % fabric.Length]);
+                }
                 else replacements[i] = NewMaterial(fabric[i % fabric.Length]);
             }
             part.materials = replacements;
@@ -269,7 +274,7 @@ public class MidtermLevel : MonoBehaviour
         return go;
     }
 
-    void Platform(float x, float z, float width, float length, Color color, bool moving = false, float elevation = 0f)
+    void Platform(float x, float z, float width, float length, Color color, bool moving = false, float elevation = 0f, float travel = 1.5f, float cycle = 4f, bool moveForward = false)
     {
         GameObject platform = Primitive(moving ? "Moving Platform" : "Floating Platform", PrimitiveType.Cube,
             new Vector3(x, -0.55f + elevation, z), new Vector3(width, 1.1f, length), stageArt != null ? stageArt.Surface(color, moving) : color);
@@ -290,8 +295,10 @@ public class MidtermLevel : MonoBehaviour
             rb.isKinematic = true;
             rb.useGravity = false;
             PlatformClipMotion motion = platform.AddComponent<PlatformClipMotion>();
-            motion.distance = 1.5f;
-            motion.duration = 4f;
+            motion.distance = travel;
+            motion.duration = cycle;
+            motion.useRelativeClip = true;
+            motion.moveForward = moveForward;
         }
     }
 
@@ -382,68 +389,100 @@ public class MidtermLevel : MonoBehaviour
 
     void BuildLevelOne()
     {
-        coinGoal = 2;
-        float[] heights = { 0f, 0.25f, 0.55f, 0.35f, 0.65f };
-        float[] z = { -11f, -5f, 1f, 7f, 13f };
-        for (int i = 0; i < z.Length; i++)
-            Platform(0f, z[i], 5.7f, 4.85f, i % 2 == 0 ? new Color(0.22f, 0.37f, 0.68f) : purple, false, heights[i]);
+        // Keep the first three AI platforms at their original heights and centres.
+        // The second half becomes a branching temple route with optional side coins.
+        coinGoal = 4;
+        Color blue = new Color(.22f, .37f, .68f);
+        Platform(0f, -11f, 5.7f, 4.85f, blue);
+        Platform(0f, -5f, 5.7f, 4.85f, purple, false, .25f);
+        Platform(0f, 1f, 5.7f, 4.85f, blue, false, .55f);
+        Platform(0f, 7f, 5.7f, 4.85f, purple, false, .35f);
+        Platform(1.5f, 13f, 4.6f, 4.6f, blue, false, .65f);
+        // Two alternative landing pads with a clear gap between them.
+        Platform(-2.05f, 18.5f, 3.0f, 4.3f, purple, false, .45f);
+        Platform(2.05f, 18.5f, 3.0f, 4.3f, blue, false, .45f);
+        Platform(0f, 24f, 5.8f, 4.9f, blue, false, .7f);
         Coin(new Vector3(0f, 1f, -5f));
         Coin(new Vector3(-1.4f, 1.3f, 1f));
         Coin(new Vector3(1.5f, 1.1f, 7f));
-        Coin(new Vector3(0f, 1.4f, 13f));
-        Hazard(new Vector3(1.8f, 0.43f, -3.9f));
-        Hazard(new Vector3(-1.8f, 0.53f, 6f));
-        if (!HasConfiguredWaves())
-            Enemy(new Vector3(0f, 1.4f, 1f), 1.4f);
+        Coin(new Vector3(1.5f, 1.4f, 13f));
+        Coin(new Vector3(-2.05f, 1.2f, 18.5f));
+        Coin(new Vector3(2.05f, 1.2f, 18.5f));
+        Coin(new Vector3(0f, 1.45f, 23f));
+        Hazard(new Vector3(1.8f, .43f, -3.9f));
+        Hazard(new Vector3(-1.8f, .53f, 6f));
+        Hazard(new Vector3(2.7f, .83f, 14f));
+        Hazard(new Vector3(2.8f, .63f, 19.5f));
+        if (!HasConfiguredWaves()) Enemy(new Vector3(0f, 1.4f, 1f), 1.4f);
+        Enemy(new Vector3(0f, 1.5f, 23f), 1.25f);
         Medkit(new Vector3(1.1f, 1.28f, 7.9f));
-        CreatePortal(13.4f, false, 0.65f);
+        Medkit(new Vector3(-1.1f, 1.2f, 18.5f));
+        CreatePortal(24.8f, false, .7f);
     }
 
     void BuildLevelTwo()
     {
-        coinGoal = 3;
+        // A timing-focused route: lateral ferry, staggered islands, a second ferry.
+        coinGoal = 5;
+        Color slate = new Color(.20f, .42f, .53f);
         Platform(0f, -11f, 5.8f, 4.8f, purple);
-        Platform(0f, -5f, 4.9f, 4.7f, new Color(0.2f, 0.42f, 0.53f), false, 0.35f);
-        Platform(-1f, 1f, 4.4f, 4.4f, cyan, true, 0.55f);
-        Platform(0f, 7f, 5.2f, 4.8f, purple, false, 0.8f);
-        Platform(0f, 13f, 5.8f, 4.8f, new Color(0.2f, 0.42f, 0.53f), false, 0.45f);
+        Platform(0f, -5f, 4.9f, 4.7f, slate, false, .35f);
+        Platform(-.8f, 1f, 4.3f, 4.5f, cyan, true, .45f, 1.5f, 5.5f);
+        Platform(0f, 7f, 5.2f, 4.8f, purple, false, .8f);
+        Platform(1.6f, 13f, 4.3f, 4.6f, slate, false, .45f);
+        Platform(.3f, 18.8f, 4.2f, 4.5f, cyan, true, .45f, 1.0f, 5.2f, true);
+        Platform(-1.45f, 24.6f, 4.4f, 4.7f, purple, false, .65f);
+        Platform(0f, 30.4f, 5.8f, 4.8f, slate, false, .45f);
+        // Coins remain on stable platforms; no floating coin can be stranded by ferry motion.
         Coin(new Vector3(0f, 1.08f, -5f));
-        Coin(new Vector3(0f, 1.35f, 1f));
-        Coin(new Vector3(-1f, 1.55f, 7f));
-        Coin(new Vector3(1f, 1.55f, 7f));
-        Coin(new Vector3(0f, 1.2f, 12f));
-        Hazard(new Vector3(-1.5f, 0.5f, -4f));
-        Hazard(new Vector3(1.6f, 0.5f, -5f));
-        Hazard(new Vector3(0f, 0.95f, 8f));
+        Coin(new Vector3(-1.2f, 1.55f, 7f));
+        Coin(new Vector3(1.2f, 1.55f, 7f));
+        Coin(new Vector3(.6f, 1.2f, 12.8f));
+        Coin(new Vector3(2.55f, 1.2f, 13.6f));
+        Coin(new Vector3(-2.3f, 1.4f, 24.4f));
+        Coin(new Vector3(-.45f, 1.4f, 25.3f));
+        Coin(new Vector3(0f, 1.2f, 29.5f));
+        Hazard(new Vector3(-1.5f, .53f, -4f));
+        Hazard(new Vector3(1.6f, .53f, -5f));
+        Hazard(new Vector3(0f, .98f, 8f));
+        Hazard(new Vector3(1.6f, .63f, 14.3f));
+        Hazard(new Vector3(-1.45f, .83f, 23.3f));
+        Hazard(new Vector3(1.65f, .63f, 29.4f));
         if (!HasConfiguredWaves())
         {
             Enemy(new Vector3(0f, 1.2f, -4f), 1.35f);
             Enemy(new Vector3(0f, 1.65f, 7f), 1.9f);
         }
+        Enemy(new Vector3(-1.45f, 1.5f, 24.6f), 1.1f);
         Medkit(new Vector3(1.5f, 1.55f, 6.5f));
-        CreatePortal(13.4f, false, 0.45f);
+        Medkit(new Vector3(-1.3f, 1.2f, 30.2f));
+        CreatePortal(31.1f, false, .45f);
     }
 
     void BuildBossLevel()
     {
         coinGoal = 0;
-        Platform(0, -9f, 5.6f, 6f, purple);
-        Platform(0, 7f, 13.5f, 21f, new Color(0.35f, 0.18f, 0.46f));
+        Platform(0, -9f, 5.6f, 5f, purple);
+        Platform(.8f, -3.6f, 3.8f, 3.6f, purple);
+        Platform(0, 9f, 12.8f, 17.6f, new Color(.35f, .18f, .46f));
         for (int i = -2; i <= 2; i++)
             Primitive("Boss Arena Marker", PrimitiveType.Cube,
-                new Vector3(i * 2.3f, 0.08f, 4.5f), new Vector3(1.1f, 0.12f, 0.35f), cyan, false);
-        Hazard(new Vector3(-5.3f, 0.2f, 5.5f), 1.1f);
-        Hazard(new Vector3(5.3f, 0.2f, 5.5f), 1.1f);
+                new Vector3(i * 2.3f, .08f, 4.5f), new Vector3(1.1f, .12f, .35f), cyan, false);
+        Hazard(new Vector3(-4.8f, .2f, 5.5f), 1.1f);
+        Hazard(new Vector3(4.8f, .2f, 5.5f), 1.1f);
+        Hazard(new Vector3(-3.1f, .2f, 12f), 1.0f);
+        Hazard(new Vector3(3.1f, .2f, 12f), 1.0f);
+        Medkit(new Vector3(-4.7f, .85f, 8.5f));
         GameObject guardian = Primitive("Guardian Boss", PrimitiveType.Capsule,
-            new Vector3(0f, 1.7f, 8f), Vector3.one * 1.55f, magenta);
+            new Vector3(0f, 1.7f, 10f), Vector3.one * 1.55f, magenta);
         EnemyVisualRig guardianVisual = guardian.AddComponent<EnemyVisualRig>();
         guardianVisual.Initialize(EnemyVisualRig.Kind.Guardian);
-
         boss = guardian.AddComponent<BossEnemy>();
-        boss.maxHP = 8;
+        boss.maxHP = 12;
         boss.target = transform;
         boss.level = this;
-        CreatePortal(15f, true);
+        boss.arenaEntryZ = .2f;
+        CreatePortal(16f, true);
     }
 
     void CreateCanvasHUD()
@@ -506,6 +545,11 @@ public class MidtermLevel : MonoBehaviour
 
     }
 
+    public void ShowBossPhase(int phase)
+    {
+        ShowMessage(SkyLocalization.F("GUARDIAN PHASE {0} / 3", phase), 3f);
+    }
+
     public void OnBossDefeated()
     {
         bossDefeated = true;
@@ -544,7 +588,7 @@ public class MidtermLevel : MonoBehaviour
         int hp = health != null ? health.CurrentHP : 3;
         int maxHP = health != null ? health.maxHP : 3;
         int guardianHP = boss != null ? boss.CurrentHP : 0;
-        int guardianMax = boss != null ? boss.maxHP : 8;
+        int guardianMax = boss != null ? boss.maxHP : 12;
         gameplayHUD.Refresh(hp, maxHP, coinCount, coinGoal, guardianHP, guardianMax,
             bossDefeated, Time.time < messageUntil ? message : null);
     }

@@ -9,10 +9,12 @@ public class BossEnemy : MonoBehaviour
     public int CurrentHP { get; private set; }
     public Transform target;
     public MidtermLevel level;
+    public float arenaEntryZ = float.NegativeInfinity;
+    private bool ArenaEntered => target != null && target.position.z >= arenaEntryZ;
     private Renderer bossRenderer;
     private GameObject activeWarning;
     private bool defeated;
-    // Phase two: 3 shots per ~1.6 seconds; 7 seconds lifetime.
+    // Phase three: up to 5 shots per ~2.2 seconds; 7 seconds lifetime.
     private const int PoolCapacity = 24;
     private ObjectPool<BossProjectile> projectilePool;
     private Transform poolRoot;
@@ -45,8 +47,13 @@ public class BossEnemy : MonoBehaviour
 
     public void TakeHit()
     {
-        if (defeated || CurrentHP <= 0 || JuicePass.Transitioning) return;
+        if (defeated || CurrentHP <= 0 || JuicePass.Transitioning || !ArenaEntered) return;
         CurrentHP--;
+        if (level != null && CurrentHP > 0)
+        {
+            if (CurrentHP == maxHP * 2 / 3) level.ShowBossPhase(2);
+            else if (CurrentHP == maxHP / 3) level.ShowBossPhase(3);
+        }
         GameAudio.EnemySound("BossHit", transform.position, 0.85f);
         JuicePass.StrongHit(transform.position + Vector3.up * .15f, bossRenderer);
         if (CurrentHP <= 0)
@@ -66,7 +73,9 @@ public class BossEnemy : MonoBehaviour
         yield return new WaitForSeconds(2f);
         while (!defeated && target != null)
         {
-            bool secondPhase = CurrentHP <= maxHP / 2;
+            if (!ArenaEntered) { yield return new WaitForSeconds(.2f); continue; }
+            bool finalPhase = CurrentHP <= maxHP / 3;
+            bool secondPhase = CurrentHP <= maxHP * 2 / 3;
             GameAudio.EnemySound("BossWarn", transform.position);
             Vector3 mark = target.position;
             GameObject warning = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -87,19 +96,20 @@ public class BossEnemy : MonoBehaviour
             }
             Collider markerCollider = warning.GetComponent<Collider>();
             if (markerCollider != null) Destroy(markerCollider);
-            yield return new WaitForSeconds(secondPhase ? 0.45f : 0.72f);
+            yield return new WaitForSeconds(finalPhase ? .55f : secondPhase ? .65f : .85f);
             if (warning != null) Destroy(warning);
             activeWarning = null;
             if (target == null || defeated) yield break;
-            Vector3 direction = (target.position + Vector3.up * 0.2f - transform.position).normalized;
+            if (!ArenaEntered) continue;
+            Vector3 direction = (mark + Vector3.up * 0.2f - transform.position).normalized;
             GameAudio.EnemySound("EnemyAttack", transform.position, 0.85f);
-            int count = secondPhase ? 3 : 1;
+            int count = finalPhase ? 5 : secondPhase ? 3 : 1;
             for (int i = 0; i < count; i++)
             {
-                float angle = secondPhase ? (i - 1) * 13f : 0f;
-                SpawnShot(Quaternion.Euler(0f, angle, 0f) * direction, secondPhase ? 6f : 5.2f);
+                float angle = (i - (count - 1) * .5f) * 13f;
+                SpawnShot(Quaternion.Euler(0f, angle, 0f) * direction, finalPhase ? 6.2f : secondPhase ? 5.8f : 5.2f);
             }
-            yield return new WaitForSeconds(secondPhase ? 1.15f : 1.75f);
+            yield return new WaitForSeconds(finalPhase ? 1.65f : secondPhase ? 1.45f : 1.75f);
         }
     }
 

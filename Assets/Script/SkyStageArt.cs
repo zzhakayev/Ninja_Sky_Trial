@@ -22,9 +22,9 @@ public sealed class SkyStageArt : MonoBehaviour
         stage = level;
         if (level == 1)
         {
-            stone = Hex(0x557C82); shade = Hex(0x263E50); trim = Hex(0xB5C3B8);
+            stone = Hex(0x718C83); shade = Hex(0x314B45); trim = Hex(0xD1C6A4);
             accent = Hex(0xC38952); glow = Hex(0x77F0DD); distant = Hex(0x385B69);
-            sky = Hex(0x355D79);
+            sky = Hex(0x3A6867);
         }
         else if (level == 2)
         {
@@ -51,7 +51,7 @@ public sealed class SkyStageArt : MonoBehaviour
 
         Batch backdrop = new Batch();
         // Side scenery frames the route; every object is outside the playable corridor.
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < (stage == 3 ? 8 : stage == 2 ? 11 : 10); i++)
         {
             float side = i % 2 == 0 ? -1f : 1f;
             float x = side * (stage == 3 ? 10.3f + (i % 3) : 6.6f + (i % 3) * 1.4f);
@@ -85,12 +85,12 @@ public sealed class SkyStageArt : MonoBehaviour
         for (int i = 0; i < 5; i++)
         {
             float x = (i - 2) * 4.2f;
-            Vector3 p = new Vector3(x, -5.4f, 23f + (i % 2) * 3f);
+            Vector3 p = new Vector3(x, -5.4f, (stage == 1 ? 34f : stage == 2 ? 39f : 23f) + (i % 2) * 3f);
             backdrop.Prism(p, new Vector3(3.2f, 5.2f + (i % 3), 3.0f), 5,
                 .8f, .38f, distant, i * 19f);
         }
         if (stage == 1)
-            Gate(backdrop, new Vector3(0f, -1f, 20f), 5.5f, 5.0f);
+            Gate(backdrop, new Vector3(0f, -1f, 29f), 5.5f, 5.0f);
         else if (stage == 3)
         {
             Pillar(backdrop, new Vector3(-5.5f, -1f, 20f), 6f);
@@ -269,6 +269,22 @@ public sealed class SkyStageArt : MonoBehaviour
         b.Ribbon(new Vector3(.04f, -.02f, -.19f), new Vector3(.19f, -.07f, -.38f), new Vector3(.32f, -.17f, -.62f), .13f, scarfRed);
         b.Ribbon(new Vector3(.01f, -.07f, -.16f), new Vector3(-.10f, -.15f, -.32f), new Vector3(-.17f, -.28f, -.48f), .105f, scarfShade);
         Draw(b, root.transform, "Scarf fabric");
+        root.transform.localScale *= .76f;
+        // The new compact suit has a red forehead band attached to the animated head.
+        if (animator != null && animator.avatar != null && animator.avatar.isValid && animator.isHuman)
+        {
+            Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (head != null)
+            {
+                var band = new GameObject("Ninja headband");
+                band.transform.position = head.position + Vector3.up * .10f;
+                band.transform.rotation = model.rotation;
+                band.transform.SetParent(head, true);
+                Batch detail = new Batch();
+                detail.Prism(Vector3.zero, new Vector3(.23f, .045f, .235f), 10, 1f, 1f, scarfRed);
+                Draw(detail, band.transform, "Headband fabric");
+            }
+        }
     }
 
     void Gate(Batch b, Vector3 p, float width, float height)
