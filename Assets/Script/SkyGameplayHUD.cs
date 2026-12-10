@@ -55,15 +55,15 @@ public sealed class SkyGameplayHUD : MonoBehaviour
         Round(panel);
         Block(panel.rectTransform, "Accent", tl, tl, new Vector2(8, -12), new Vector2(5, 118), Cyan);
         string title = level == 1 ? "FORGOTTEN TEMPLE" : level == 2 ? "SKY ISLANDS" : "SHADOW FORTRESS";
-        Label(panel.rectTransform, "Stage", SkyLocalization.F("LEVEL 0{0} / {1}", level, SkyLocalization.T(title)), new Vector2(18, -8), new Vector2(450, 33), 26, Cyan);
-        hpLabel = Label(panel.rectTransform, "Health", "", new Vector2(18, -46), new Vector2(136, 35), 29, White);
+        Label(panel.rectTransform, "Stage", SkyLocalization.F("LEVEL 0{0} / {1}", level, SkyLocalization.T(title)), new Vector2(18, -8), new Vector2(450, 35), 30, Cyan);
+        hpLabel = Label(panel.rectTransform, "Health", "", new Vector2(18, -46), new Vector2(136, 35), 34, White);
         healthSegments = new Image[3];
         for (int i = 0; i < healthSegments.Length; i++)
         {
             healthSegments[i] = Block(panel.rectTransform, "Life " + (i + 1), tl, tl, new Vector2(158 + i * 55, -52), new Vector2(48, 26), Pink);
             Round(healthSegments[i]);
         }
-        goalLabel = Label(panel.rectTransform, "Objective", "", new Vector2(18, -89), new Vector2(444, 42), 31, Gold);
+        goalLabel = Label(panel.rectTransform, "Objective", "", new Vector2(18, -89), new Vector2(444, 42), 36, Gold);
 
         if (stage == 3)
         {
@@ -74,10 +74,10 @@ public sealed class SkyGameplayHUD : MonoBehaviour
             var track = Block(b.rectTransform, "Boss HP Track", tl, tl, new Vector2(16, -57), new Vector2(448, 21), Muted);
             bossFill = Block(track.rectTransform, "Boss HP Fill", tl, tl, Vector2.zero, new Vector2(448, 21), Pink);
         }
-        var hint = Block(sr, "Mission Hint", new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 198), new Vector2(650, 84), Navy);
+        var hint = Block(sr, "Mission Hint", new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 225), new Vector2(650, 84), Navy);
         Round(hint);
         hintPanel = hint.gameObject;
-        hintLabel = Label(hint.rectTransform, "Hint", "", new Vector2(14, -4), new Vector2(622, 76), 27, White);
+        hintLabel = Label(hint.rectTransform, "Hint", "", new Vector2(14, -4), new Vector2(622, 76), 30, White);
         hintLabel.alignment = TextAlignmentOptions.Center;
         hintLabel.textWrappingMode = TextWrappingModes.Normal;
         hintPanel.SetActive(false);
@@ -144,20 +144,62 @@ public sealed class SkyGameplayHUD : MonoBehaviour
         return label;
     }
 
+    static void LayoutControl(RectTransform rt, Transform parent, Vector2 anchor, Vector2 position, float size)
+    {
+        if (rt.parent != parent) rt.SetParent(parent, false);
+        rt.anchorMin = rt.anchorMax = anchor;
+        rt.pivot = new Vector2(.5f, .5f);
+        rt.anchoredPosition = position;
+        rt.sizeDelta = new Vector2(size, size);
+    }
+
     // Keep original Input System components and button listeners intact.
     public void StyleExistingControls()
     {
         var mobile = GameObject.Find("MobileCanvas");
         if (mobile != null)
         {
+            // Scale consistently by width on portrait devices (height in landscape).
+            var mobileScaler = mobile.GetComponent<CanvasScaler>();
+            if (mobileScaler != null)
+            {
+                mobileScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                mobileScaler.referenceResolution = new Vector2(1080, 1920);
+                mobileScaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                mobileScaler.matchWidthOrHeight = Screen.width <= Screen.height ? 0f : 1f;
+            }
+            // Keep the existing Input System objects and put them inside the safe area.
+            var safeRoot = mobile.transform.Find("Mobile Controls Safe Area");
+            if (safeRoot == null)
+            {
+                var safeObject = new GameObject("Mobile Controls Safe Area", typeof(RectTransform), typeof(SafeAreaFitter));
+                safeObject.transform.SetParent(mobile.transform, false);
+                var safeRect = safeObject.GetComponent<RectTransform>();
+                safeRect.anchorMin = Vector2.zero;
+                safeRect.anchorMax = Vector2.one;
+                safeRect.offsetMin = safeRect.offsetMax = Vector2.zero;
+                safeRoot = safeRect;
+            }
             foreach (var image in mobile.GetComponentsInChildren<Image>(true))
             {
                 switch (image.gameObject.name)
                 {
-                    case "StickBG": image.color = new Color32(30, 58, 88, 235); break;
-                    case "Knob": image.color = Cyan; break;
-                    case "JUMP": image.color = new Color32(13, 107, 137, 250); break;
-                    case "FIRE": image.color = new Color32(109, 44, 139, 250); break;
+                    case "StickBG":
+                        LayoutControl(image.rectTransform, safeRoot, new Vector2(0, 0), new Vector2(154, 154), 252f);
+                        image.color = new Color32(30, 58, 88, 245);
+                        break;
+                    case "Knob":
+                        image.rectTransform.sizeDelta = new Vector2(112, 112);
+                        image.color = Cyan;
+                        break;
+                    case "JUMP":
+                        LayoutControl(image.rectTransform, safeRoot, new Vector2(1, 0), new Vector2(-372, 154), 216f);
+                        image.color = new Color32(13, 107, 137, 255);
+                        break;
+                    case "FIRE":
+                        LayoutControl(image.rectTransform, safeRoot, new Vector2(1, 0), new Vector2(-132, 154), 216f);
+                        image.color = new Color32(109, 44, 139, 255);
+                        break;
                 }
             }
             foreach (var text in mobile.GetComponentsInChildren<TextMeshProUGUI>(true))
@@ -165,8 +207,7 @@ public sealed class SkyGameplayHUD : MonoBehaviour
                 if (text.name == "JumpText" || text.name == "FireText")
                 {
                     text.color = White; text.fontStyle = FontStyles.Bold;
-                    // The original label is 200 units wide, but the input button is 140.
-                    // Fit the visual label inside its parent; never resize the input button.
+                    // Fit translated labels inside the larger touch targets.
                     RectTransform rt = text.rectTransform;
                     rt.anchorMin = Vector2.zero;
                     rt.anchorMax = Vector2.one;
@@ -175,9 +216,9 @@ public sealed class SkyGameplayHUD : MonoBehaviour
                     rt.offsetMax = new Vector2(-10f, -10f);
                     text.margin = Vector4.zero;
                     text.alignment = TextAlignmentOptions.Center;
-                    SkyLocalization.Style(text, 40f);
-                    text.fontSizeMin = 18f;
-                    text.fontSizeMax = 40f;
+                    SkyLocalization.Style(text, 52f);
+                    text.fontSizeMin = 24f;
+                    text.fontSizeMax = 52f;
                     text.textWrappingMode = TextWrappingModes.NoWrap;
                     text.overflowMode = TextOverflowModes.Truncate;
                     text.text = SkyLocalization.T(text.name == "JumpText" ? "JUMP" : "FIRE");
@@ -197,6 +238,7 @@ public sealed class SkyGameplayHUD : MonoBehaviour
             {
                 Color color = n == "ResumeButton" ? Cyan : n == "MainMenuButton" ? new Color32(103, 43, 76, 255) : new Color32(29, 51, 82, 255);
                 image.color = color;
+                Round(image);
                 var button = image.GetComponent<Button>();
                 if (button != null)
                 {
